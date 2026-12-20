@@ -29,6 +29,8 @@ export interface ActionContext<Step extends string> {
     lock(): void;
     /** It worked, but not quite as asked: "The side photo was not used." Shown with "done" and kept until the next start. */
     note(text: string): void;
+    /** The button's text from now on, once this run succeeds: "Make it" → "Choose another". Dropped when it fails or is cancelled. */
+    idle(text: string): void;
 }
 export interface ActionOptions<Step extends string, Input> {
     labels: {
@@ -38,6 +40,10 @@ export interface ActionOptions<Step extends string, Input> {
         steps?: Record<Step, string>;
         cancelling?: string;
         done: string;
+        /** Shown below the button after a cancel, like a notice: "Stopped. Nothing changed." */
+        cancelled?: string;
+        /** Texts that `idle()` may switch to. List them so the size allows for them from the start. */
+        idleOthers?: readonly string[];
     };
     run(context: ActionContext<Step>, input: Input): Promise<unknown>;
     /** Turns an error into a sentence for the person. */
@@ -60,7 +66,7 @@ export interface Action<Input> {
     cancel(): void;
     getSnapshot(): ActionSnapshot;
     subscribe(listener: () => void): () => void;
-    /** Every text the button can show. Lay them out on top of each other to keep the size still. */
+    /** Every text the button can show (a new array when `idle()` adds one). Lay them out on top of each other to keep the size still. */
     readonly labels: readonly string[];
     readonly cancellable: boolean;
     /** For when the screen goes away: cancels the work (unless it is past `lock()`) and stops telling listeners. It cannot be started again. */

@@ -142,6 +142,53 @@ test("button: size 'container' fits a narrow place, and a notice is tied to the 
   await page.close();
 });
 
+test("button: in a narrow place a double press does not hit what took the other button's place", async () => {
+  const { page } = await open(`<div id="host" style="width:300px"></div><script type="module">
+    import { createAction, attachAction } from '/action.js';
+    window.runs = 0;
+    const a = createAction({ labels: { idle: 'Make', running: 'Working', done: 'Done', cancelled: 'Stopped. Nothing changed.' }, cancellable: true, afterCancel: 'release', errorText: String,
+      run: () => { window.runs++; return new Promise(() => {}); } });
+    attachAction(document.querySelector('#host'), a, { cancelLabel: 'Cancel', size: 'container' });
+  </script>`);
+  const runs = () => page.evaluate(() => (window as never as { runs: number }).runs);
+  const right = { x: 290, y: 12 };
+  await page.locator('#host').dblclick({ position: right }); // starts; the second press lands on "Cancel"
+  await phase(page, 'running');
+  await page.waitForTimeout(600);
+  assert.equal(await page.locator('#host').getAttribute('data-phase'), 'running');
+  await page.locator('#host').dblclick({ position: right }); // cancels; the second press lands on the button
+  await phase(page, 'idle');
+  assert.equal(await runs(), 1);
+  assert.equal(await page.getByRole('status').textContent(), 'Stopped. Nothing changed.');
+  await page.waitForTimeout(600);
+  await page.locator('#host button').first().click();
+  assert.equal(await runs(), 2);
+  await page.close();
+});
+
+test('button: pressing Enter twice on cancel does not start again', async () => {
+  const { page } = await open(ACTION.replace('cancellable: true,', "cancellable: true, afterCancel: 'release',"));
+  await page.locator('#host button').first().click();
+  await page.getByRole('button', { name: 'Cancel' }).focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await phase(page, 'idle');
+  assert.equal(await page.evaluate(() => (window as never as { runs: number }).runs), 1);
+  await page.close();
+});
+
+test('button: a new idle text that was not listed is still shown', async () => {
+  const { page } = await open(`<div id="host"></div><script type="module">
+    import { createAction, attachAction } from '/action.js';
+    const a = createAction({ labels: { idle: 'Back', running: 'Working', done: 'Done' }, doneMs: 0, errorText: String, run: async ({ idle }) => idle('Back ✓') });
+    attachAction(document.querySelector('#host'), a);
+  </script>`);
+  await page.locator('#host button').click();
+  await page.getByRole('button', { name: 'Back ✓', exact: true }).waitFor();
+  assert.equal(await page.getByRole('status').textContent(), '');
+  await page.close();
+});
+
 test('files: pick, and pick the same file again; a click on the zone does not loop', async () => {
   const { page, errors } = await open(FILES);
   for (let i = 0; i < 2; i++) {

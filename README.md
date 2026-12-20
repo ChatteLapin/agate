@@ -45,6 +45,9 @@ attachAction(document.querySelector<HTMLElement>('#make')!, make, {
 - `note('The side photo was not used.')` is for work that succeeded, but not quite as asked. It is shown with "done" and stays until the next start.
 - Without `cancellable`, the button only refuses presses while it works.
 - Cancel is a separate button. If the same button turned into "cancel", a double press would cancel at once. Its place is always kept.
+- `idle('Choose another photo')` inside `run` changes the resting text once the run succeeds. List such texts in `labels.idleOthers`, so the size allows for them. `labels.cancelled` is shown below after a cancel.
+- If `run` starts with work that blocks the page, the text does not appear before it freezes. Let the browser draw first: `await new Promise((r) => requestAnimationFrame(() => setTimeout(r)))`.
+- A double press does not hit the other button: for half a second, presses are ignored after a cancel, and with `size: 'container'` whenever "cancel" comes or goes.
 - The button is always as large as its longest text. In a narrow place use `size: 'container'`: as wide as the host, nothing reserved.
 - Call `make.dispose()` when the screen goes away. It cancels the work unless that is past `lock()`.
 - Style with `data-phase` on the host (`idle` `running` `cancelling` `done` `failed`) and with `classes`.

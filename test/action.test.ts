@@ -201,3 +201,33 @@ test('dispose leaves the snapshot idle, and does not abort a save past lock()', 
   assert.equal(aborted, false);
   assert.equal(a.getSnapshot().phase, 'idle');
 });
+
+test('idle(text) changes the resting text only when the run succeeds', async () => {
+  let end: 'ok' | 'fail' = 'fail';
+  const a = createAction({ labels: { ...labels, idleOthers: ['Choose another'] }, errorText, doneMs: 0,
+    run: async ({ idle }) => { idle('Choose another'); if (end === 'fail') throw new Error('x'); } });
+  assert.equal(a.labels.includes('Choose another'), true);
+  await a.start();
+  assert.equal(a.getSnapshot().label, 'Make');
+  end = 'ok';
+  await a.start();
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(a.getSnapshot().label, 'Choose another');
+  end = 'fail';
+  await a.start();
+  assert.equal(a.getSnapshot().label, 'Choose another');
+});
+
+test('labels.cancelled is told after a cancel, and goes away at the next start', async () => {
+  for (const afterCancel of ['wait', 'release'] as const) {
+    const a = createAction({ labels: { ...labels, cancelled: 'Stopped' }, errorText, cancellable: true, afterCancel,
+      run: ({ signal }) => new Promise((_r, no) => signal.addEventListener('abort', () => no(signal.reason))) });
+    const r = a.start();
+    a.cancel();
+    assert.equal(await r, 'cancelled');
+    assert.deepEqual([a.getSnapshot().phase, a.getSnapshot().notice], ['idle', 'Stopped']);
+    void a.start();
+    assert.equal(a.getSnapshot().notice, null);
+    a.dispose();
+  }
+});

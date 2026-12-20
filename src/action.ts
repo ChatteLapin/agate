@@ -32,6 +32,8 @@ export interface ActionContext<Step extends string> {
   lock(): void;
   /** It worked, but not quite as asked: "The side photo was not used." Shown with "done" and kept until the next start. */
   note(text: string): void;
+  /** The button's text from now on, once this run succeeds: "Make it" → "Choose another". Dropped when it fails or is cancelled. */
+  idle(text: string): void;
 }
 
 export interface ActionOptions<Step extends string, Input> {
@@ -42,6 +44,10 @@ export interface ActionOptions<Step extends string, Input> {
     steps?: Record<Step, string>;
     cancelling?: string;
     done: string;
+    /** Shown below the button after a cancel, like a notice: "Stopped. Nothing changed." */
+    cancelled?: string;
+    /** Texts that `idle()` may switch to. List them so the size allows for them from the start. */
+    idleOthers?: readonly string[];
   };
   run(context: ActionContext<Step>, input: Input): Promise<unknown>;
   /** Turns an error into a sentence for the person. */
@@ -65,7 +71,7 @@ export interface Action<Input> {
   cancel(): void;
   getSnapshot(): ActionSnapshot;
   subscribe(listener: () => void): () => void;
-  /** Every text the button can show. Lay them out on top of each other to keep the size still. */
+  /** Every text the button can show (a new array when `idle()` adds one). Lay them out on top of each other to keep the size still. */
   readonly labels: readonly string[];
   readonly cancellable: boolean;
   /** For when the screen goes away: cancels the work (unless it is past `lock()`) and stops telling listeners. It cannot be started again. */
@@ -78,6 +84,9 @@ export function createAction<Step extends string = never, Input = void>(options:
   const listeners = new Set<() => void>();
   let controller: AbortController | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let idleLabel = labels.idle;
+  const cancelled = { notice: labels.cancelled ?? null };
+  let known = [...new Set([labels.idle, ...(labels.idleOthers ?? []), labels.running, ...Object.values<string>(labels.steps ?? {}), ...(cancellable && afterCancel === 'wait' ? [cancellingLabel] : []), labels.done])];
   let disposed = false;
   let locked = false;
   let snapshot = make('idle', labels.idle);
@@ -122,6 +131,7 @@ export function createAction<Step extends string = never, Input = void>(options:
     let label = labels.running;
     locked = false;
     let notice: string | null = null;
+    let nextIdle = idleLabel;
     const draw = () => show(make('running', label, { canCancel: cancellable && !locked }));
     const live = () => controller === mine;
     const context: ActionContext<Step> = {
@@ -141,6 +151,9 @@ export function createAction<Step extends string = never, Input = void>(options:
       note(text) {
         if (live()) notice = text;
       },
+      idle(text) {
+        if (live()) nextIdle = text;
+      },
     };
     draw();
     try {
@@ -149,17 +162,19 @@ export function createAction<Step extends string = never, Input = void>(options:
       if (!live()) return 'cancelled'; // released by cancel(): the button may belong to a newer run
       controller = null;
       if (mine.signal.aborted) {
-        show(make('idle', labels.idle));
+        show(make('idle', idleLabel, cancelled));
         return 'cancelled';
       }
-      show(make('failed', labels.idle, { error: describe(error) }));
+      show(make('failed', idleLabel, { error: describe(error) }));
       return 'failed';
     }
     if (!live()) return 'cancelled';
     // Cancelled too late: the work did finish, so say so.
     controller = null;
+    idleLabel = nextIdle;
+    if (!known.includes(idleLabel)) known = [...known, idleLabel];
     show(make('done', labels.done, { notice }));
-    if (!disposed) timer = setTimeout(() => show(make('idle', labels.idle, { notice })), doneMs);
+    if (!disposed) timer = setTimeout(() => show(make('idle', idleLabel, { notice })), doneMs);
     return 'done';
   }
 
@@ -170,7 +185,7 @@ export function createAction<Step extends string = never, Input = void>(options:
       const current = controller;
       if (afterCancel === 'release') {
         controller = null;
-        show(make('idle', labels.idle));
+        show(make('idle', idleLabel, cancelled));
       } else {
         show(make('cancelling', cancellingLabel));
       }
@@ -181,13 +196,15 @@ export function createAction<Step extends string = never, Input = void>(options:
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },
-    labels: [...new Set([labels.idle, labels.running, ...Object.values<string>(labels.steps ?? {}), ...(cancellable && afterCancel === 'wait' ? [cancellingLabel] : []), labels.done])],
+    get labels() {
+      return known;
+    },
     cancellable,
     dispose() {
       disposed = true;
       clearTimeout(timer);
       listeners.clear();
-      snapshot = make('idle', labels.idle);
+      snapshot = make('idle', idleLabel);
       if (!locked) controller?.abort();
     },
   };
@@ -235,13 +252,17 @@ export function attachAction(host: HTMLElement, action: Action<never> | Action<v
   // All texts share one grid cell, so the button is always as large as the longest one.
   const stack = doc.createElement('span');
   stack.style.display = 'inline-grid';
-  const texts = action.labels.map((label) => {
-    const text = doc.createElement('span');
-    text.textContent = label;
-    text.style.gridArea = '1 / 1';
-    stack.append(text);
-    return { label, text };
-  });
+  const texts = new Map<string, HTMLElement>();
+  const addTexts = (): void => {
+    for (const label of action.labels) {
+      if (texts.has(label)) continue;
+      const text = doc.createElement('span');
+      text.textContent = label;
+      text.style.gridArea = '1 / 1';
+      stack.append(text);
+      texts.set(label, text);
+    }
+  };
   button.append(stack);
   row.append(button);
 
@@ -266,10 +287,23 @@ export function attachAction(host: HTMLElement, action: Action<never> | Action<v
     position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap',
   });
 
+  // The second press of a double press can land on the other button. Ignore it:
+  // - in a 'container', whenever "cancel" comes or goes, because the buttons move under the pointer
+  // - otherwise only right after a cancel, because the keyboard focus moves to the button
+  const SETTLE_MS = 500;
+  let cancelShown = false;
+  let swappedAt = -Infinity;
+  const settled = (): boolean => performance.now() - swappedAt >= SETTLE_MS;
+
   const draw = (): void => {
     const now = action.getSnapshot();
+    if (now.canCancel !== cancelShown) {
+      cancelShown = now.canCancel;
+      if (fill) swappedAt = performance.now();
+    }
+    addTexts();
     host.dataset['phase'] = now.phase;
-    for (const { label, text } of texts) toggle(text, label === now.label, 'inline');
+    for (const [label, text] of texts) toggle(text, label === now.label, 'inline');
     button.setAttribute('aria-busy', String(now.busy));
     // Not `disabled`: that would drop the keyboard focus.
     button.setAttribute('aria-disabled', String(!now.pressable));
@@ -283,15 +317,19 @@ export function attachAction(host: HTMLElement, action: Action<never> | Action<v
     message.dataset['kind'] = now.error ? 'error' : 'notice';
     if (below) button.setAttribute('aria-describedby', message.id);
     else button.removeAttribute('aria-describedby');
-    const said = now.error ?? (now.phase === 'idle' ? null : [now.label, now.notice].filter(Boolean).join(' '));
-    if (said !== null) status.textContent = said;
+    if (now.phase !== 'idle') status.textContent = now.error ?? [now.label, now.notice].filter(Boolean).join(' ');
     else if (!now.notice) status.textContent = '';
+    else if (!status.textContent?.includes(now.notice)) status.textContent = now.notice; // else it was said with "done"
   };
 
   const onPress = (): void => {
-    if (action.getSnapshot().pressable) press();
+    if (action.getSnapshot().pressable && settled()) press();
   };
-  const onCancel = (): void => action.cancel();
+  const onCancel = (): void => {
+    if (fill && !settled()) return;
+    swappedAt = performance.now();
+    action.cancel();
+  };
   button.addEventListener('click', onPress);
   cancel?.addEventListener('click', onCancel);
   const nodes = [row, message, status];

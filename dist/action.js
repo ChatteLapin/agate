@@ -10,6 +10,9 @@ export function createAction(options) {
     const listeners = new Set();
     let controller = null;
     let timer;
+    let idleLabel = labels.idle;
+    const cancelled = { notice: labels.cancelled ?? null };
+    let known = [...new Set([labels.idle, ...(labels.idleOthers ?? []), labels.running, ...Object.values(labels.steps ?? {}), ...(cancellable && afterCancel === 'wait' ? [cancellingLabel] : []), labels.done])];
     let disposed = false;
     let locked = false;
     let snapshot = make('idle', labels.idle);
@@ -54,6 +57,7 @@ export function createAction(options) {
         let label = labels.running;
         locked = false;
         let notice = null;
+        let nextIdle = idleLabel;
         const draw = () => show(make('running', label, { canCancel: cancellable && !locked }));
         const live = () => controller === mine;
         const context = {
@@ -76,6 +80,10 @@ export function createAction(options) {
                 if (live())
                     notice = text;
             },
+            idle(text) {
+                if (live())
+                    nextIdle = text;
+            },
         };
         draw();
         try {
@@ -86,19 +94,22 @@ export function createAction(options) {
                 return 'cancelled'; // released by cancel(): the button may belong to a newer run
             controller = null;
             if (mine.signal.aborted) {
-                show(make('idle', labels.idle));
+                show(make('idle', idleLabel, cancelled));
                 return 'cancelled';
             }
-            show(make('failed', labels.idle, { error: describe(error) }));
+            show(make('failed', idleLabel, { error: describe(error) }));
             return 'failed';
         }
         if (!live())
             return 'cancelled';
         // Cancelled too late: the work did finish, so say so.
         controller = null;
+        idleLabel = nextIdle;
+        if (!known.includes(idleLabel))
+            known = [...known, idleLabel];
         show(make('done', labels.done, { notice }));
         if (!disposed)
-            timer = setTimeout(() => show(make('idle', labels.idle, { notice })), doneMs);
+            timer = setTimeout(() => show(make('idle', idleLabel, { notice })), doneMs);
         return 'done';
     }
     return {
@@ -109,7 +120,7 @@ export function createAction(options) {
             const current = controller;
             if (afterCancel === 'release') {
                 controller = null;
-                show(make('idle', labels.idle));
+                show(make('idle', idleLabel, cancelled));
             }
             else {
                 show(make('cancelling', cancellingLabel));
@@ -121,13 +132,15 @@ export function createAction(options) {
             listeners.add(listener);
             return () => void listeners.delete(listener);
         },
-        labels: [...new Set([labels.idle, labels.running, ...Object.values(labels.steps ?? {}), ...(cancellable && afterCancel === 'wait' ? [cancellingLabel] : []), labels.done])],
+        get labels() {
+            return known;
+        },
         cancellable,
         dispose() {
             disposed = true;
             clearTimeout(timer);
             listeners.clear();
-            snapshot = make('idle', labels.idle);
+            snapshot = make('idle', idleLabel);
             if (!locked)
                 controller?.abort();
         },
@@ -157,13 +170,18 @@ export function attachAction(host, action, options = {}) {
     // All texts share one grid cell, so the button is always as large as the longest one.
     const stack = doc.createElement('span');
     stack.style.display = 'inline-grid';
-    const texts = action.labels.map((label) => {
-        const text = doc.createElement('span');
-        text.textContent = label;
-        text.style.gridArea = '1 / 1';
-        stack.append(text);
-        return { label, text };
-    });
+    const texts = new Map();
+    const addTexts = () => {
+        for (const label of action.labels) {
+            if (texts.has(label))
+                continue;
+            const text = doc.createElement('span');
+            text.textContent = label;
+            text.style.gridArea = '1 / 1';
+            stack.append(text);
+            texts.set(label, text);
+        }
+    };
     button.append(stack);
     row.append(button);
     let cancel = null;
@@ -186,10 +204,23 @@ export function attachAction(host, action, options = {}) {
     Object.assign(status.style, {
         position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap',
     });
+    // The second press of a double press can land on the other button. Ignore it:
+    // - in a 'container', whenever "cancel" comes or goes, because the buttons move under the pointer
+    // - otherwise only right after a cancel, because the keyboard focus moves to the button
+    const SETTLE_MS = 500;
+    let cancelShown = false;
+    let swappedAt = -Infinity;
+    const settled = () => performance.now() - swappedAt >= SETTLE_MS;
     const draw = () => {
         const now = action.getSnapshot();
+        if (now.canCancel !== cancelShown) {
+            cancelShown = now.canCancel;
+            if (fill)
+                swappedAt = performance.now();
+        }
+        addTexts();
         host.dataset['phase'] = now.phase;
-        for (const { label, text } of texts)
+        for (const [label, text] of texts)
             toggle(text, label === now.label, 'inline');
         button.setAttribute('aria-busy', String(now.busy));
         // Not `disabled`: that would drop the keyboard focus.
@@ -207,17 +238,23 @@ export function attachAction(host, action, options = {}) {
             button.setAttribute('aria-describedby', message.id);
         else
             button.removeAttribute('aria-describedby');
-        const said = now.error ?? (now.phase === 'idle' ? null : [now.label, now.notice].filter(Boolean).join(' '));
-        if (said !== null)
-            status.textContent = said;
+        if (now.phase !== 'idle')
+            status.textContent = now.error ?? [now.label, now.notice].filter(Boolean).join(' ');
         else if (!now.notice)
             status.textContent = '';
+        else if (!status.textContent?.includes(now.notice))
+            status.textContent = now.notice; // else it was said with "done"
     };
     const onPress = () => {
-        if (action.getSnapshot().pressable)
+        if (action.getSnapshot().pressable && settled())
             press();
     };
-    const onCancel = () => action.cancel();
+    const onCancel = () => {
+        if (fill && !settled())
+            return;
+        swappedAt = performance.now();
+        action.cancel();
+    };
     button.addEventListener('click', onPress);
     cancel?.addEventListener('click', onCancel);
     const nodes = [row, message, status];

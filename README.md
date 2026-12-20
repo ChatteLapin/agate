@@ -1,18 +1,28 @@
-# web-parts
+# agate
 
 Small UI parts for the web, without a framework and without runtime dependencies. They set behaviour and layout; looks are yours.
+
+*Agate* is an old printer's size of type, about 5.5 points: the small print of newspapers, set with care so that people could still read it. These parts are made in that spirit. Rather than adding more technology, they try to bring back what good paper did well, and to fit the words and the pace to the person reading.
 
 - **`/action`** — a button that tells what it is doing: "Removing the background…" → "Building…" → "Done" → back. It keeps its size, cannot be pressed twice, can be cancelled, and shows why it failed right below.
 - **`/files`** — one entry for files that are picked, dropped or pasted, with checks for type, size and count. Dropping beside the zone no longer makes the browser open the file.
 
 We make these for our own products. They are free to use, but support and answers to issues are not promised.
 
+## Install
+
+```bash
+npm install https://codeload.github.com/ChatteLapin/agate/tar.gz/refs/tags/v0.1.0
+```
+
+ES modules with types. Not on npm.
+
 ## Button
 
 `removeBackground`, `build`, `save` and `tell` stand for your own functions.
 
 ```ts
-import { createAction, attachAction } from '@chattelapin/web-parts/action';
+import { createAction, attachAction } from '@chattelapin/agate/action';
 
 const make = createAction({
   labels: {
@@ -68,7 +78,7 @@ const now = useSyncExternalStore(make.subscribe, make.getSnapshot);
 ## Files
 
 ```ts
-import { attachFiles } from '@chattelapin/web-parts/files';
+import { attachFiles } from '@chattelapin/agate/files';
 
 const files = attachFiles(document.querySelector<HTMLElement>('#zone')!, {
   accept: ['image/*', '.vrm'],

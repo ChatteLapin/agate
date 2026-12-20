@@ -1,10 +1,14 @@
 {
-  "name": "@chattelapin/web-parts",
+  "name": "@chattelapin/agate",
   "version": "0.1.0",
   "private": true,
   "description": "Small, framework-free UI parts for the web: a button that tells what it is doing, and one entry for picked, dropped and pasted files.",
   "license": "MIT",
   "author": "ChatteLapin",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ChatteLapin/agate.git"
+  },
   "type": "module",
   "sideEffects": false,
   "exports": {

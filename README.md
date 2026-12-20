@@ -2,12 +2,12 @@
 
 Small UI parts for the web, without a framework and without runtime dependencies. They set behaviour and layout; looks are yours.
 
-*Agate* is an old printer's size of type, about 5.5 points: the small print of newspapers, set with care so that people could still read it. These parts are made in that spirit. Rather than adding more technology, they try to bring back what good paper did well, and to fit the words and the pace to the person reading.
+*Agate* is an old printer's size of type, about 5.5 points: the small print of newspapers, set with care so that people could still read it. These parts are made in that spirit. They try to bring back what good paper did well: clear words, in the right place, and no hurry.
 
 - **`/action`** — a button that tells what it is doing: "Removing the background…" → "Building…" → "Done" → back. It keeps its size, cannot be pressed twice, can be cancelled, and shows why it failed right below.
 - **`/files`** — one entry for files that are picked, dropped or pasted, with checks for type, size and count. Dropping beside the zone no longer makes the browser open the file.
 
-We make these for our own products. They are free to use, but support and answers to issues are not promised.
+These are made for ChatteLapin's own products. They are free to use, but support and answers to issues are not promised.
 
 ## Install
 

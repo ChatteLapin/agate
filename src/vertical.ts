@@ -11,10 +11,16 @@
 export type VerticalKind = 'plain' | 'upright' | 'combine' | 'open' | 'close';
 export interface VerticalRun { text: string; kind: VerticalKind }
 
+// Safari copies U+FFFC in place of combined digits, so there (only Safari knows hanging-punctuation) a small
+// horizontal box does the same. Not everywhere, because a line may break before "、" after such a box.
+// Without the height, Safari leaves the box out when it sizes what is around the text.
+const SAFARI = '@supports (hanging-punctuation:first){.agate-combine{text-combine-upright:none;display:inline-block;' +
+  'writing-mode:horizontal-tb;height:1em;line-height:1;letter-spacing:0;text-indent:0}}';
+
 /** Styles for `verticalHtml`. For vertical text only: in horizontal text the brackets would get room too. */
 export const verticalCss =
   '.agate-upright{text-orientation:upright}.agate-combine{text-combine-upright:all}' +
-  '.agate-open{margin-inline-start:.5em}.agate-close{margin-inline-end:.5em}';
+  '.agate-open{margin-inline-start:.5em}.agate-close{margin-inline-end:.5em}' + SAFARI;
 
 // What belongs to a Latin word or a number, brackets and quotes aside. Full-width forms stand by themselves.
 const WORD = String.raw`[!#-&*-;=?-Z\\^_a-z|~\u00a2-\u00a5\u00b0\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u036f\u0370-\u052f\u1e00-\u1eff\u2010-\u2013\u20ac]`;

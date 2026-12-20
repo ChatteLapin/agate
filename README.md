@@ -122,6 +122,7 @@ const page = `<style>.title { writing-mode: vertical-rl } ${verticalCss}</style>
 - No DOM is needed. It works on a server as well.
 - `verticalHtml` takes plain text and returns escaped HTML. Do not escape the text first.
 - Use it for vertical text only. In horizontal text the brackets would get room too.
+- In Safari a line may break between two digits and a following `、`. Give short titles `white-space: nowrap`.
 - `verticalRuns(text)` gives the pieces, `[{ text, kind }]`, for building elements yourself.
 - `verticalLength(text)` tells about how long the text gets, in em, without `letter-spacing`. Good enough to choose between one line and two.
 

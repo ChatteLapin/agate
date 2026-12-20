@@ -1,0 +1,116 @@
+// Half-width letters, digits and marks in vertical Japanese text (writing-mode: vertical-rl). No DOM needed.
+// Left alone, a browser lays them on their side. Short ones read better standing:
+// capitals one under another (JR), two digits side by side in one cell (24).
+// Half-width brackets are right on their side, but cramped. They get the room that full-width ones have,
+// so nobody has to retype them. The text itself is never changed.
+
+/**
+ * 'upright': one under another. 'combine': side by side in one cell.
+ * 'open': a bracket that needs room before it. 'close': one that needs room after it. 'plain': left to the browser.
+ */
+export type VerticalKind = 'plain' | 'upright' | 'combine' | 'open' | 'close';
+export interface VerticalRun { text: string; kind: VerticalKind }
+
+/** Styles for `verticalHtml`. For vertical text only: in horizontal text the brackets would get room too. */
+export const verticalCss =
+  '.agate-upright{text-orientation:upright}.agate-combine{text-combine-upright:all}' +
+  '.agate-open{margin-inline-start:.5em}.agate-close{margin-inline-end:.5em}';
+
+// What belongs to a Latin word or a number, brackets and quotes aside. Full-width forms stand by themselves.
+const WORD = String.raw`[!#-&*-;=?-Z\\^_a-z|~\u00a2-\u00a5\u00b0\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u036f\u0370-\u052f\u1e00-\u1eff\u2010-\u2013\u20ac]`;
+// Words joined by spaces or an apostrophe are one phrase: in "ABC Store 24" nothing stands.
+const PIECE = new RegExp(`[()[\\]]|${WORD}+(?:[ \\u00a0'\\u2019]+${WORD}+)*`, 'g');
+const NARROW = new RegExp(`^(?:${WORD}|[ -~\\u00a0])`);
+
+// Next to these a bracket needs no room: they bring their own, or belong right beside it.
+const NO_ROOM = '（）「」『』【】〔〕《》〈〉［］｛｝、。，．・';
+const roomBefore = (c: string) => c !== '' && !/[\s()[\]]/.test(c) && !NO_ROOM.includes(c);
+const roomAfter = (c: string) => c !== '' && !/[\s)\]]/.test(c) && !NO_ROOM.includes(c);
+
+/** Brackets that belong to Japanese text: something full-width is inside or right outside the pair. */
+function bracketKinds(text: string): Map<number, VerticalKind> {
+  const kinds = new Map<number, VerticalKind>();
+  // Spaces, line breaks, and the dashes, curly quotes and dots that Latin text uses too, tell nothing.
+  const wide = (c: string) => c !== '' && !/[\s\u2010-\u2027]/.test(c) && !NARROW.test(c);
+  const open: number[] = [];
+  let lastWide = -1;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charAt(i);
+    if (wide(c)) lastWide = i;
+    else if (c === '(' || c === '[') open.push(i);
+    else if (c === ')' || c === ']') {
+      const from = open.at(-1);
+      if (from === undefined || text.charAt(from) !== (c === ')' ? '(' : '[')) continue;
+      open.pop();
+      const before = text.charAt(from - 1);
+      const after = text.charAt(i + 1);
+      if (lastWide < from && !wide(before) && !wide(after)) continue;
+      if (roomBefore(before)) kinds.set(from, 'open');
+      if (roomAfter(after)) kinds.set(i, 'close');
+    }
+  }
+  return kinds;
+}
+
+function kindOf(phrase: string): VerticalKind {
+  if (/^[!?]+$/.test(phrase)) return phrase.length === 2 ? 'combine' : 'upright';
+  if (/^\d\d$/.test(phrase)) return 'combine';
+  if (/^\d$/.test(phrase)) return 'upright';
+  // Capitals, also with one or two digits (A4, 2LDK). Long numbers with a unit (100V) stay as they are.
+  return /^(?=.*[A-Z])(?!.*\d{3})[A-Z\d]{1,4}$/.test(phrase) ? 'upright' : 'plain';
+}
+
+/** Cuts a text into runs and says how to set each. Joined together, the runs are the text again. */
+export function verticalRuns(text: string): VerticalRun[] {
+  const runs: VerticalRun[] = [];
+  const brackets = bracketKinds(text);
+  let end = 0;
+  const add = (at: number, piece: string, kind: VerticalKind) => {
+    if (kind === 'plain') return;
+    if (at > end) runs.push({ text: text.slice(end, at), kind: 'plain' });
+    runs.push({ text: piece, kind });
+    end = at + piece.length;
+  };
+  for (const { 0: piece, index } of text.matchAll(PIECE)) {
+    if (/^[()[\]]/.test(piece)) { add(index, piece, brackets.get(index) ?? 'plain'); continue; }
+    // "JR!" is JR and a mark, but "Hello!" stays one word on its side.
+    let cut = piece.length;
+    while (cut > 0 && '!?'.includes(piece.charAt(cut - 1))) cut--;
+    const kind = cut > 0 ? kindOf(piece.slice(0, cut)) : 'plain';
+    if (cut > 0 && kind === 'plain') continue;
+    add(index, piece.slice(0, cut), kind);
+    if (cut < piece.length) add(index + cut, piece.slice(cut), kindOf(piece.slice(cut)));
+  }
+  if (end < text.length) runs.push({ text: text.slice(end), kind: 'plain' });
+  return runs;
+}
+
+const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
+/** The text as HTML, escaped. Takes plain text: do not escape it first. Needs `verticalCss`. */
+export function verticalHtml(text: string): string {
+  return verticalRuns(text).map((r) => {
+    const safe = r.text.replace(/[&<>"']/g, (c) => ENTITIES[c]!);
+    return r.kind === 'plain' ? safe : `<span class="agate-${r.kind}">${safe}</span>`;
+  }).join('');
+}
+
+let segmenter: Intl.Segmenter | undefined;
+
+/** About how long the text gets, in em. Letters on their side differ by font, and letter-spacing is not counted. */
+export function verticalLength(text: string): number {
+  segmenter ??= new Intl.Segmenter('ja', { granularity: 'grapheme' });
+  let tenths = 0;
+  for (const run of verticalRuns(text)) {
+    if (run.kind === 'combine') { tenths += 10; continue; }
+    if (run.kind === 'open' || run.kind === 'close') { tenths += 9; continue; }
+    for (const { segment } of segmenter.segment(run.text)) {
+      if (run.kind === 'upright') tenths += 10;
+      else if (/^[ \u00a0]/.test(segment)) tenths += 3;
+      else if (/^[()[\]]/.test(segment)) tenths += 4;
+      else if (/^[\uff61-\uff9f]/.test(segment)) tenths += 5 * segment.length; // half-width kana
+      else tenths += NARROW.test(segment) ? 6 : 10;
+    }
+  }
+  return tenths / 10;
+}

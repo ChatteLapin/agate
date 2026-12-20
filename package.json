@@ -1,8 +1,8 @@
 {
   "name": "@chattelapin/agate",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Small, framework-free UI parts for the web: a button that tells what it is doing, and one entry for picked, dropped and pasted files.",
+  "description": "Small, framework-free UI parts for the web: a button that tells what it is doing, one entry for picked, dropped and pasted files, and half-width text in vertical Japanese.",
   "license": "MIT",
   "author": "ChatteLapin",
   "repository": {
@@ -19,6 +19,10 @@
     "./files": {
       "types": "./dist/files.d.ts",
       "default": "./dist/files.js"
+    },
+    "./vertical": {
+      "types": "./dist/vertical.d.ts",
+      "default": "./dist/vertical.js"
     }
   },
   "files": [

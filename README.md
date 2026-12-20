@@ -6,13 +6,14 @@ Small UI parts for the web, without a framework and without runtime dependencies
 
 - **`/action`** — a button that tells what it is doing: "Removing the background…" → "Building…" → "Done" → back. It keeps its size, cannot be pressed twice, can be cancelled, and shows why it failed right below.
 - **`/files`** — one entry for files that are picked, dropped or pasted, with checks for type, size and count. Dropping beside the zone no longer makes the browser open the file.
+- **`/vertical`** — half-width letters, digits and brackets in vertical Japanese text, set so that they read well. Nobody has to retype them in full width first.
 
 These are made for ChatteLapin's own products. They are free to use, but support and answers to issues are not promised.
 
 ## Install
 
 ```bash
-npm install https://codeload.github.com/ChatteLapin/agate/tar.gz/refs/tags/v0.1.0
+npm install https://codeload.github.com/ChatteLapin/agate/tar.gz/refs/tags/v0.2.0
 ```
 
 ES modules with types. Not on npm.
@@ -97,6 +98,32 @@ const files = attachFiles(document.querySelector<HTMLElement>('#zone')!, {
 - Some browsers give no type for some files. Add the extension to `accept` for those (`'.vrm'`, `'.heic'`).
 - Files dropped beside the zone are ignored on the whole page, except on an `<input type="file">`, which still takes them.
 - Call `files.dispose()` when the zone goes away.
+
+## Vertical text
+
+In `writing-mode: vertical-rl` a browser lays half-width letters and digits on their side, and half-width brackets look cramped. The usual way out is to retype them in full width. This does it with styles alone, so the text stays as it was written: searching, copying and reading aloud get the original.
+
+```ts
+import { verticalCss, verticalHtml } from '@chattelapin/agate/vertical';
+
+const page = `<style>.title { writing-mode: vertical-rl } ${verticalCss}</style>
+<p class="title">${verticalHtml('JR架空線(24時間)運休!?')}</p>`;
+```
+
+| In the text | How it is set |
+|---|---|
+| Up to four capitals, also with one or two digits: `JR` `ATM` `A4` | one under another |
+| One digit | standing |
+| Two digits, `!?` `!!` | side by side in one cell |
+| `!` `?` after Japanese | standing |
+| `()` `[]` in Japanese text | with the room that full-width brackets have |
+| Longer words, phrases, three digits or more, `12/20`, `24%` | left on their side |
+
+- No DOM is needed. It works on a server as well.
+- `verticalHtml` takes plain text and returns escaped HTML. Do not escape the text first.
+- Use it for vertical text only. In horizontal text the brackets would get room too.
+- `verticalRuns(text)` gives the pieces, `[{ text, kind }]`, for building elements yourself.
+- `verticalLength(text)` tells about how long the text gets, in em, without `letter-spacing`. Good enough to choose between one line and two.
 
 ## Development
 

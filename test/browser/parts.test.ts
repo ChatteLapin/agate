@@ -17,7 +17,7 @@ async function open(body: string, width = 375): Promise<{ page: Page; errors: st
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.route('http://parts.test/**', (route) => {
     const path = new URL(route.request().url()).pathname;
-    if (path === '/') return route.fulfill({ contentType: 'text/html; charset=utf-8', body: `<!doctype html><html lang="en"><body>${body}</body></html>` });
+    if (path === '/') return route.fulfill({ contentType: 'text/html; charset=utf-8', body: `<!doctype html><html lang="en"><meta charset="utf-8"><body>${body}</body></html>` });
     return route.fulfill({ contentType: 'text/javascript; charset=utf-8', body: readFileSync(join(DIST, path), 'utf8') });
   });
   await page.goto('http://parts.test/');
@@ -38,6 +38,12 @@ const ACTION = `<div id="host"></div><button id="other">other</button><script ty
 </script>`;
 const next = (page: Page, value = '') => page.evaluate((v) => (window as never as { next(v: string): void }).next(v), value);
 const phase = (page: Page, name: string) => page.waitForSelector(`#host[data-phase="${name}"]`);
+
+test('the test page itself keeps non-ASCII text', async () => {
+  const { page } = await open('<p>… ✓</p>');
+  assert.equal(await page.locator('p').textContent(), '… ✓');
+  await page.close();
+});
 
 test('button: the size stays, the name follows, a double press runs once, focus is kept', async () => {
   const { page, errors } = await open(ACTION);

@@ -1,0 +1,99 @@
+# web-parts
+
+Small UI parts for the web, without a framework and without runtime dependencies. They set behaviour and layout; looks are yours.
+
+- **`/action`** — a button that tells what it is doing: "Removing the background…" → "Building…" → "Done" → back. It keeps its size, cannot be pressed twice, can be cancelled, and shows why it failed right below.
+- **`/files`** — one entry for files that are picked, dropped or pasted, with checks for type, size and count. Dropping beside the zone no longer makes the browser open the file.
+
+We make these for our own products. They are free to use, but support and answers to issues are not promised.
+
+## Button
+
+`removeBackground`, `build`, `save` and `tell` stand for your own functions.
+
+```ts
+import { createAction, attachAction } from '@chattelapin/web-parts/action';
+
+const make = createAction({
+  labels: {
+    idle: 'Make it from a photo',
+    running: 'Starting…',
+    steps: { cut: 'Removing the background…', build: 'Building…' },
+    done: 'Done',
+  },
+  cancellable: true,
+  errorText: (error) => 'Could not read the photo. Try another one.',
+  run: async ({ step, signal, lock }, photo: File) => {
+    step('cut');
+    const cut = await removeBackground(photo, { signal });
+    step('build');
+    const model = await build(cut);
+    lock(); // from here on it cannot be cancelled
+    await save(model);
+  },
+});
+
+attachAction(document.querySelector<HTMLElement>('#make')!, make, {
+  cancelLabel: 'Cancel',
+  onPress: () => files.open(), // or leave it out to start right away
+});
+```
+
+- `step()` and `lock()` throw once the person has cancelled. Let that error pass: work that cannot watch `signal` still stops between steps.
+- After a cancel the button stays busy until the work really stops, so two runs never overlap. If the work finishes anyway, the button says it is done, because it is.
+- Work that cannot stop: set `afterCancel: 'release'`. The button is free at once and whatever the old run still does is not shown. Two runs may overlap, so touch nothing shared before `lock()`.
+- `note('The side photo was not used.')` is for work that succeeded, but not quite as asked. It is shown with "done" and stays until the next start.
+- Without `cancellable`, the button only refuses presses while it works.
+- Cancel is a separate button. If the same button turned into "cancel", a double press would cancel at once. Its place is always kept.
+- The button is always as large as its longest text. In a narrow place use `size: 'container'`: as wide as the host, nothing reserved.
+- Call `make.dispose()` when the screen goes away. It cancels the work unless that is past `lock()`.
+- Style with `data-phase` on the host (`idle` `running` `cancelling` `done` `failed`) and with `classes`.
+
+In React:
+
+```tsx
+const now = useSyncExternalStore(make.subscribe, make.getSnapshot);
+<button aria-busy={now.busy} aria-disabled={!now.pressable} onClick={() => now.pressable && files.open()}>
+  <span style={{ display: 'inline-grid' }}>
+    {make.labels.map((label) => (
+      <span key={label} style={{ gridArea: '1 / 1', visibility: label === now.label ? 'inherit' : 'hidden' }}>{label}</span>
+    ))}
+  </span>
+</button>
+```
+
+## Files
+
+```ts
+import { attachFiles } from '@chattelapin/web-parts/files';
+
+const files = attachFiles(document.querySelector<HTMLElement>('#zone')!, {
+  accept: ['image/*', '.vrm'],
+  maxBytes: 20_000_000,
+  maxFiles: 1, // the default
+  paste: true,
+  disabled: () => make.getSnapshot().busy,
+  onFiles: ([photo]) => make.start(photo),
+  onReject: (list) => tell(list), // [{ name, reason: 'type' | 'empty' | 'size' | 'count' | 'folder' }]
+});
+```
+
+- The zone gets `data-files-over` while files are held over it.
+- Also offer a button that calls `files.open()`. Dropping needs a mouse.
+- The checks look at what a file claims to be. Code that reads the content must still cope with a wrong one.
+- Some browsers give no type for some files. Add the extension to `accept` for those (`'.vrm'`, `'.heic'`).
+- Files dropped beside the zone are ignored on the whole page, except on an `<input type="file">`, which still takes them.
+- Call `files.dispose()` when the zone goes away.
+
+## Development
+
+```bash
+npm ci
+npm run type-check
+npm test
+npm run build && npm run test:browser   # needs: npx playwright install chromium
+```
+
+`dist/` is committed, so a tag can be installed without a build step.
+
+MIT

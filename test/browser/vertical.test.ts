@@ -1,5 +1,7 @@
 // How vertical text really comes out. BROWSER=webkit runs the same tests on Safari's engine.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { chromium, webkit, type Browser, type Page } from 'playwright';
 import { verticalCss, verticalHtml, verticalLength } from '../../src/vertical.js';
@@ -68,4 +70,41 @@ test('verticalLength is close to the real length', async () => {
     near(verticalLength(text), real, real * 0.15, text);
     await page.close();
   }
+});
+
+// A web font for Latin only, as Google Fonts serves them: it arrives after the first layout.
+const LATIN = readFileSync(join(import.meta.dirname, '../fixtures/shippori-mincho-b1-latin-400-normal.woff2'));
+async function inkOffset(className: string): Promise<number> {
+  const page = await browser.newPage({ viewport: { width: 300, height: 600 } });
+  await page.route('http://fonts.test/**', (route) => {
+    if (route.request().url().endsWith('.woff2')) return route.fulfill({ contentType: 'font/woff2', body: LATIN });
+    return route.fulfill({ contentType: 'text/html; charset=utf-8', body: `<!doctype html><html lang="ja"><meta charset="utf-8"><style>${verticalCss}
+      @font-face{font-family:W;src:url(/latin.woff2);unicode-range:U+0000-00FF}
+      body{margin:0}p{margin:20px;writing-mode:vertical-rl;font:80px/1.5 W,${FONT}}</style><p class="${className}">${verticalHtml('店24店')}</p></html>` });
+  });
+  await page.goto('http://fonts.test/');
+  await page.evaluate('document.fonts.ready');
+  await page.waitForTimeout(200);
+  const line = await page.evaluate<number[]>(`(() => { const p = document.querySelector('p').getBoundingClientRect(), c = document.querySelector('.agate-combine').getBoundingClientRect(); return [p.x, c.y, p.width, c.height]; })()`);
+  const png = await page.screenshot({ clip: { x: line[0]!, y: line[1]!, width: line[2]!, height: line[3]! } });
+  // The middle of the ink, against the middle of the line, in em
+  const offset = await page.evaluate<number>(`(async () => {
+    const img = new Image(); img.src = 'data:image/png;base64,${png.toString('base64')}'; await img.decode();
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data; let x0 = Infinity, x1 = -1;
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4] < 128) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
+    return ((x0 + x1) / 2 - c.width / 2) / 80;
+  })()`);
+  await page.close();
+  return offset;
+}
+
+test('in one-line text two digits stay in the middle, also with a web font', async () => {
+  near(await inkOffset('agate-one-line'), 0, 0.06, 'off the middle');
+});
+
+test('known: in text that may wrap, Chromium leaves the digits off the middle with a web font', { skip: WEBKIT && 'Safari always uses the box' }, async () => {
+  // If this starts to fail, Chromium has fixed it: drop the note in the README.
+  assert.ok(Math.abs(await inkOffset('')) > 0.1);
 });

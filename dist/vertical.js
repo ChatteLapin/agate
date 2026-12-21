@@ -3,14 +3,20 @@
 // capitals one under another (JR), two digits side by side in one cell (24).
 // Half-width brackets are right on their side, but cramped. They get the room that full-width ones have,
 // so nobody has to retype them. The text itself is never changed.
-// Safari copies U+FFFC in place of combined digits, so there (only Safari knows hanging-punctuation) a small
-// horizontal box does the same. Not everywhere, because a line may break before "、" after such a box.
-// Without the height, Safari leaves the box out when it sizes what is around the text.
-const SAFARI = '@supports (hanging-punctuation:first){.agate-combine{text-combine-upright:none;display:inline-block;' +
-    'writing-mode:horizontal-tb;height:1em;line-height:1;letter-spacing:0;text-indent:0}}';
-/** Styles for `verticalHtml`. For vertical text only: in horizontal text the brackets would get room too. */
+// Two digits in one cell are set in a small horizontal box where text-combine-upright fails:
+// - Safari copies U+FFFC in place of the digits (only Safari knows hanging-punctuation).
+// - Chromium keeps them where they sat before a web font for Latin arrived: they end up off the middle.
+// Not everywhere, because a line may break before "、" after such a box. So Chromium gets the box only in
+// text that does not wrap (.agate-one-line). Without the height, Safari leaves the box out of the size around it.
+const BOX = '{text-combine-upright:none;display:inline-block;writing-mode:horizontal-tb;height:1em;line-height:1;letter-spacing:0;text-indent:0}';
+/**
+ * Styles for `verticalHtml`. For vertical text only: in horizontal text the brackets would get room too.
+ * Put `class="agate-one-line"` on titles and labels that never wrap: that also keeps two digits in place with web fonts.
+ */
 export const verticalCss = '.agate-upright{text-orientation:upright}.agate-combine{text-combine-upright:all}' +
-    '.agate-open{margin-inline-start:.5em}.agate-close{margin-inline-end:.5em}' + SAFARI;
+    '.agate-open{margin-inline-start:.5em}.agate-close{margin-inline-end:.5em}' +
+    `.agate-one-line{white-space:nowrap}.agate-one-line .agate-combine${BOX}` +
+    `@supports (hanging-punctuation:first){.agate-combine${BOX}}`;
 // What belongs to a Latin word or a number, brackets and quotes aside. Full-width forms stand by themselves.
 const WORD = String.raw `[!#-&*-;=?-Z\\^_a-z|~\u00a2-\u00a5\u00b0\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u036f\u0370-\u052f\u1e00-\u1eff\u2010-\u2013\u20ac]`;
 // Words joined by spaces or an apostrophe are one phrase: in "ABC Store 24" nothing stands.

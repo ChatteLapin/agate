@@ -13,7 +13,7 @@ These are made for ChatteLapin's own products. They are free to use, but support
 ## Install
 
 ```bash
-npm install https://codeload.github.com/ChatteLapin/agate/tar.gz/refs/tags/v0.2.0
+npm install https://codeload.github.com/ChatteLapin/agate/tar.gz/refs/tags/v0.2.1
 ```
 
 ES modules with types. Not on npm.
@@ -122,7 +122,9 @@ const page = `<style>.title { writing-mode: vertical-rl } ${verticalCss}</style>
 - No DOM is needed. It works on a server as well.
 - `verticalHtml` takes plain text and returns escaped HTML. Do not escape the text first.
 - Use it for vertical text only. In horizontal text the brackets would get room too.
-- In Safari a line may break between two digits and a following `、`. Give short titles `white-space: nowrap`.
+- Give titles, labels and spines that never wrap `class="agate-one-line"`. Two digits then stay in the middle of the line with a web font too; without it, Chrome may leave them a little to the side when a font for Latin arrives after the page is shown. It also sets `white-space: nowrap`.
+- In text that wraps, Safari may start a line with the `、` that follows two digits.
+- The parts are `<span>`s. A rule of yours like `.title span { display: block }` reaches them too: write `.title > span`.
 - `verticalRuns(text)` gives the pieces, `[{ text, kind }]`, for building elements yourself.
 - `verticalLength(text)` tells about how long the text gets, in em, without `letter-spacing`. Good enough to choose between one line and two.
 

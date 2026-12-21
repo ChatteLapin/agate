@@ -1,6 +1,6 @@
 {
   "name": "@chattelapin/agate",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Small, framework-free UI parts for the web: a button that tells what it is doing, one entry for picked, dropped and pasted files, and half-width text in vertical Japanese.",
   "license": "MIT",

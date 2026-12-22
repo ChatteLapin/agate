@@ -28,15 +28,16 @@ The name is an old printer's size of type (see the README). It is about the care
 | Language choice | planned | Picks the language in order: a choice the person saved, then the browser, then a default. It can suggest a language without moving the person there. It keeps `<html lang>` in step, so `:lang()` rules and screen readers follow. |
 | Room for every language | planned | Keeps a label or heading as large as its longest version, in any language, so nothing jumps when the language or the state changes. |
 | Ruby | planned | Draws ruby. The markup that marks it in a dictionary differs between products, so the reader is passed in. |
-| Width and truncation | later | Text width that counts East Asian wide characters, and cutting text to fit with "…". No DOM. |
+| Matching text | planned | Makes two texts comparable for search: full and half width, hiragana and katakana, case, spaces. Finds where a query matches, as ranges in the original text, so that combined characters and half-width voiced marks do not shift them. Drawing the highlight is the caller's. No DOM. |
+| Width and truncation | later | Text width that counts East Asian wide characters, and cutting text to fit with "…". Making text narrower by turning Latin, digits, signs and katakana half width, for labels of a fixed width. No DOM. |
 | Number, date and money formats | later | Japanese ways of writing them. No DOM. |
 | Term check | later | Takes a glossary from the caller and reports words translated in more than one way. agate holds no glossary. |
 
 The order follows what products need now. A part is built when a product needs it, but the test for keeping it is the same as for anything here: would we keep it even if nobody used it for a while?
 
-### Leaving: `/action` and `/files`
+### Moved: `/action` and `/files`
 
-`/action` (a button that tells what it is doing) and `/files` (one entry for picked, dropped and pasted files) are UI parts, not text. They will move to a separate package for UI parts before agate 1.0. Until that package exists they stay here, and they do not change shape. The move comes with a minor version and a note in the changelog on how to switch.
+`/action` (a button that tells what it is doing) and `/files` (one entry for picked, dropped and pasted files) are UI parts, not text. They moved to [hedon](https://github.com/ChatteLapin/hedon), the parts for good experience, and stay here unchanged until agate 1.0, when they are removed.
 
 ## How it is built
 

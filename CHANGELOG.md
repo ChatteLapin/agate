@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `/match`: `foldForSearch`, `searchVariants` and `findMatches`, for comparing text in search and marking what matched. The ranges are in the original text and never split a character.
 - `/action` and `/files` moved to hedon (`@chattelapin/hedon`). They stay here unchanged until 1.0; change the import path to move. Their documentation is in hedon.
 - Docs (scope): matching text for search, and half-width narrowing, are planned.
 - Docs: Safari on iPhone sets vertical punctuation and brackets in their vertical shapes (checked on a device).

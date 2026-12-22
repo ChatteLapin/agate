@@ -1,11 +1,11 @@
 # agate
 
-Small UI parts for the web, without a framework and without runtime dependencies. They set behaviour and layout; looks are yours.
+Parts that help text reach people: in which language it is shown, how it is set, and how it fits. No framework and no runtime dependencies. They set behaviour and layout; looks are yours. What belongs here and what is planned: [docs/scope.md](docs/scope.md).
 
 *Agate* is an old printer's size of type, about 5.5 points: the small print of newspapers, set with care so that people could still read it. These parts are made in that spirit. We do not want to lean on efficient technology alone. We hope to bring back what good old paper did well, and to find ways of saying things that suit people and are easy to take in.
 
-- **`/action`** — a button that tells what it is doing: "Removing the background…" → "Building…" → "Done" → back. It keeps its size, cannot be pressed twice, can be cancelled, and shows why it failed right below.
-- **`/files`** — one entry for files that are picked, dropped or pasted, with checks for type, size and count. Dropping beside the zone no longer makes the browser open the file.
+- **`/action`** (moving to a separate package for UI parts before 1.0) — a button that tells what it is doing: "Removing the background…" → "Building…" → "Done" → back. It keeps its size, cannot be pressed twice, can be cancelled, and shows why it failed right below.
+- **`/files`** (moving with `/action`) — one entry for files that are picked, dropped or pasted, with checks for type, size and count. Dropping beside the zone no longer makes the browser open the file.
 - **`/vertical`** — half-width letters, digits and brackets in vertical Japanese text, set so that they read well. Nobody has to retype them in full width first.
 
 These are made for ChatteLapin's own products. They are free to use, but support and answers to issues are not promised.

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Docs: Safari on iPhone sets vertical punctuation and brackets in their vertical shapes (checked on a device).
+
 ## 0.3.0 (2026-12-22)
 
 - `/typeset.css`: Japanese and English text set for reading, by one mark (`data-agate-typeset` = `prose`, `text`, `display` or `vertical`). Room between lines and letters from the size of the type, tight large headings, line length, line-break rules, punctuation, emphasis, tables and ruby. One layer (`agate.typeset`) and no specificity: a rule of yours outside any layer, or in a later layer, wins. `sideEffects` now keeps the CSS when it is imported from JavaScript. Knobs: `--agate-air`, `--agate-track`, `--agate-head-track`, `--agate-measure`.

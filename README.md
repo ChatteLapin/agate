@@ -177,7 +177,7 @@ Knobs, on the marked element or anywhere around it (`:root` for the whole page):
 
 - Setting tight (`palt` across, `vpal` down) works only with a font that has the data for it. Fonts served for the web often lack it even when the original has it; cut your own subset to keep it. Without it the headings keep ordinary spacing.
 - `vpal` has no effect in WebKit, which sets vertical text at ordinary spacing. `palt` is not used instead: it would set horizontal tightness down the line, and letters collide.
-- Vertical text names `vert` with the other features. Playwright's WebKit on Linux (26.4) did not add it by itself, and 、。 and brackets came out in their horizontal shapes. Safari on Apple devices is not checked yet.
+- Vertical text names `vert` with the other features. Playwright's WebKit on Linux (26.4) did not add it by itself, and 、。 and brackets came out in their horizontal shapes. Safari on iPhone sets them in their vertical shapes; naming `vert` keeps every engine the same.
 - With `/vertical`, the pieces it marks get no tracking, and two digits set across get no vertical features.
 - Write names set in a Latin font (product names and the like) with `letter-spacing: 0`.
 - Do not type a half-width space after 、。 or a closing bracket. It shows once the punctuation is closed up.

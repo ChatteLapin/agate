@@ -32,12 +32,12 @@
 
   /* ---- Body text: the smaller the type, the more room between lines and letters ----
      13px → 1.93 and +0.04em, 15px → 1.84 and +0.03em, 17px → 1.77 and +0.02em */
-  :where([data-agate-typeset='prose']) :where(p, li, dd, dt, td, th, blockquote, figcaption, caption, summary),
+  :where([data-agate-typeset='prose']) :where(p, li, dd, dt, td, th, blockquote, figcaption, caption, summary, address),
   :where([data-agate-typeset='text']) {
     line-height: calc((1.25em + 0.55rem) * var(--agate-air, 1));
     letter-spacing: calc(0.07rem - 0.045em + var(--agate-track, 0em));
   }
-  :where([data-agate-typeset='prose']) :where(p, li, dd, dt, td, th, blockquote, figcaption, caption, summary):where(:lang(en)),
+  :where([data-agate-typeset='prose']) :where(p, li, dd, dt, td, th, blockquote, figcaption, caption, summary, address):where(:lang(en)),
   :where([data-agate-typeset='text']:lang(en)) {
     line-height: calc((1em + 0.6rem) * var(--agate-air, 1));
     letter-spacing: calc(0.02rem - 0.016em + var(--agate-track, 0em));
@@ -83,7 +83,9 @@
 
   /* ---- Japanese emphasis is not slanted (Japanese fonts have no italic; it is only skewed) ---- */
   :where([data-agate-typeset]) :where(em, i, cite):where(:lang(ja)) { font-style: normal; font-weight: 500; }
-  /* …but never lighter than bold around it */
+  /* Other elements browsers slant by default, set upright in Japanese without being bolder */
+  :where([data-agate-typeset]) :where(dfn, address, var):where(:lang(ja)) { font-style: normal; }
+  /* …and emphasis never lighter than bold around it */
   :where([data-agate-typeset]) :where(h1, h2, h3, h4, h5, h6, th, strong, b, [data-agate-typeset='display']) :where(em, i, cite):where(:lang(ja)) { font-weight: inherit; }
 
   /* ---- Digits in tables line up; ruby gets no tracking or tight setting ---- */

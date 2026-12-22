@@ -2,6 +2,7 @@
 //
 // Marks are written as data-agate-typeset="…", the way the typesetting part will read them.
 // The texts are written for this page. They name no product.
+// Semantic HTML, as the parts are meant to be used: only text-in-div is a div on purpose.
 // The vertical case sets writing-mode itself, so that /vertical is shot in the direction it is made for.
 
 import { verticalHtml } from '../src/vertical.js';
@@ -35,19 +36,21 @@ const HEADINGS = `
 
 const MIXED = `
 <p>約物が続くところ：「『活字』という言葉」（古い言い方）。そのあとの、句点。</p>
-<p>英字の名前 Agate Press や、数字の 1,234 円、12月22日、10:30、ver. 2.10 が文の中に入る。</p>
+<p>英字の名前 Agate Press や、数字の 1,234 円、<time datetime="12-22">12月22日</time>、<time>10:30</time>、ver. 2.10 が文の中に入る。</p>
 <p>長い英単語 internationalization や URL の https://example.com/a/very/long/path/name が行の終わりに来たとき。</p>
 <p>小書きの仮名が行の頭に来やすい並び：ちょっと、きゃっきゃっ、シャッター、ファーストフード、ヴィオラ。</p>`;
 
 const TABLE_RUBY = `
-<p><ruby>活字<rt>かつじ</rt></ruby>を<ruby>組<rt>く</rt></ruby>む人は、<em>読む人のために</em>字を並べた。</p>
+<p><ruby>活字<rp>（</rp><rt>かつじ</rt><rp>）</rp></ruby>を<ruby>組<rp>（</rp><rt>く</rt><rp>）</rp></ruby>む人は、<em>読む人のために</em>字を並べた。</p>
 <table>
   <caption>大きさの古い呼び名（およその値）</caption>
-  <tr><th>呼び名</th><th>ポイント</th></tr>
-  <tr><td>agate</td><td>5.5</td></tr>
-  <tr><td>nonpareil</td><td>6</td></tr>
-  <tr><td>brevier</td><td>8</td></tr>
-  <tr><td>long primer</td><td>10</td></tr>
+  <thead><tr><th scope="col">呼び名</th><th scope="col">ポイント</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">agate</th><td>5.5</td></tr>
+    <tr><th scope="row">nonpareil</th><td>6</td></tr>
+    <tr><th scope="row">brevier</th><td>8</td></tr>
+    <tr><th scope="row">long primer</th><td>10</td></tr>
+  </tbody>
 </table>`;
 
 const PROSE_EN = `
@@ -56,23 +59,23 @@ const PROSE_EN = `
 <p>On screens anyone can show text at once. Yet lines set a little too tight, or a word cut at the wrong place, stop the reader's eye every time.</p>`;
 
 export const cases: readonly Case[] = [
-  { id: 'prose-narrow', look: 'Line breaks, kana at the start of a line, punctuation at the end, the list', width: 360, lang: 'ja', html: `<div data-agate-typeset="prose">${PROSE_JA}</div>` },
-  { id: 'prose-wide', look: 'The length of a line', width: 900, lang: 'ja', html: `<div data-agate-typeset="prose">${PROSE_JA}</div>` },
-  { id: 'headings', look: 'Tracking of large headings (only with a font that has the data), where headings break', width: 560, lang: 'ja', html: `<div data-agate-typeset="prose">${HEADINGS}</div>` },
+  { id: 'prose-narrow', look: 'Line breaks, kana at the start of a line, punctuation at the end, the list', width: 360, lang: 'ja', html: `<article data-agate-typeset="prose">${PROSE_JA}</article>` },
+  { id: 'prose-wide', look: 'The length of a line', width: 900, lang: 'ja', html: `<article data-agate-typeset="prose">${PROSE_JA}</article>` },
+  { id: 'headings', look: 'Tracking of large headings (only with a font that has the data), where headings break', width: 560, lang: 'ja', html: `<article data-agate-typeset="prose">${HEADINGS}</article>` },
   { id: 'text-in-div', look: 'Text put straight into a div, with no p inside', width: 360, lang: 'ja', html: `<div data-agate-typeset="text">${PROSE_JA.replace(/<\/?(h2|p|ul|li)>/g, ' ').replace(/\s+/g, ' ').trim()}</div>` },
-  { id: 'mixed', look: 'Runs of brackets, Latin and digits in Japanese, long words', width: 360, lang: 'ja', html: `<div data-agate-typeset="prose">${MIXED}</div>` },
-  { id: 'table-ruby', look: 'Ruby, emphasis, digits in a table', width: 420, lang: 'ja', html: `<div data-agate-typeset="prose">${TABLE_RUBY}</div>` },
-  { id: 'prose-en', look: 'English body and heading', width: 560, lang: 'en', html: `<div data-agate-typeset="prose">${PROSE_EN}</div>` },
+  { id: 'mixed', look: 'Runs of brackets, Latin and digits in Japanese, long words', width: 360, lang: 'ja', html: `<article data-agate-typeset="prose">${MIXED}</article>` },
+  { id: 'table-ruby', look: 'Ruby, emphasis, digits in a table', width: 420, lang: 'ja', html: `<article data-agate-typeset="prose">${TABLE_RUBY}</article>` },
+  { id: 'prose-en', look: 'English body and heading', width: 560, lang: 'en', html: `<article data-agate-typeset="prose">${PROSE_EN}</article>` },
   {
     id: 'vertical',
     look: 'Vertical heading: tracking, digits, brackets',
     width: 420,
     lang: 'ja',
-    html: `<div style="display:flex;gap:2em;block-size:22em">
+    html: `<article style="display:flex;gap:2em;block-size:22em">
   <h1 data-agate-typeset="vertical" class="agate-one-line" style="writing-mode:vertical-rl">${verticalHtml('第24回 冬の(案内)')}</h1>
   <h2 data-agate-typeset="vertical" style="writing-mode:vertical-rl">${verticalHtml('ちいさな「つ」や「ょ」の字間')}</h2>
   <p data-agate-typeset="vertical" style="writing-mode:vertical-rl">${verticalHtml('縦に組んだ本文。2026年12月、A4の紙に、活字を組む。')}</p>
-</div>`,
+</article>`,
   },
 ];
 

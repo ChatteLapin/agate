@@ -92,8 +92,11 @@ test('vertical: vpal and vert, never palt, and no tracking inside the pieces /ve
 });
 
 test('Japanese emphasis is not slanted', async () => {
-  const page = await open('<div data-agate-typeset="prose"><p><em id="e">強調</em></p></div>');
+  const page = await open('<div data-agate-typeset="prose"><p><em id="e">強調</em>と<dfn id="d">定義</dfn></p><address id="a">連絡先</address></div>');
   assert.equal(await style(page, '#e', 'font-style'), 'normal');
+  assert.equal(await style(page, '#d', 'font-style'), 'normal');
+  assert.equal(await style(page, '#a', 'font-style'), 'normal');
+  near(px(await style(page, '#a', 'line-height')), 1.8 * 16, 'address is set as body text');
   await page.close();
 });
 

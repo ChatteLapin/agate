@@ -147,11 +147,13 @@ With Tailwind or other layers, name the order first, before any import. The orde
 
 ```html
 <body data-agate-typeset="prose">          <!-- a page that is mostly writing: this one mark -->
-<div data-agate-typeset="prose">           <!-- in an app: only the block of writing -->
-<div data-agate-typeset="text">            <!-- text put straight into the element, with no p inside -->
+<article data-agate-typeset="prose">       <!-- in an app: only the writing (article, section, aside, main…) -->
 <p data-agate-typeset="display">           <!-- one line shown large, like a heading -->
 <h1 data-agate-typeset="vertical">         <!-- vertical text -->
+<div data-agate-typeset="text">            <!-- only where the markup is not yours: text from elsewhere, with no p -->
 ```
+
+The parts are set by what the elements mean, so semantic HTML gets the most out of them. `prose` sets paragraphs, lists, definition lists, quotations, tables, captions and headings by their own elements: write `<p>`, `<ul>`/`<ol>`, `<dl>`, `<blockquote>`, `<table>` with `<th>`, `<figure>` with `<figcaption>`, and `<h1>`–`<h6>` in order, rather than `<div>`s styled to look like them. Emphasis is `<em>`, a title of a work `<cite>`, a reading `<ruby>` with `<rt>` and `<rp>`. Use `text` only when you cannot add the `<p>`s yourself.
 
 | | What it does |
 |---|---|

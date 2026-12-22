@@ -90,5 +90,25 @@
 
   /* ---- Digits in tables line up; ruby gets no tracking or tight setting ---- */
   :where([data-agate-typeset='prose']) :where(table) { font-variant-numeric: tabular-nums; }
+
+  /* ---- Tables, images and code in prose: the full width of the column (not the measure), never wider ----
+     A table cannot scroll by itself without losing its table role in some browsers, so put a wide one in
+     a figure (or any element marked data-agate-scroll) with tabindex="0": that scrolls sideways, the page does not. */
+  :where([data-agate-typeset='prose']) :where(figure:has(> table), [data-agate-scroll]) {
+    max-inline-size: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+  }
+  /* Cells wrap, and a long word or URL may break anywhere. Header cells in the top row do not wrap:
+     Japanese breaks between any two characters, and a narrow column would end up one character per line. */
+  :where([data-agate-typeset='prose']) :where(td, th) { overflow-wrap: anywhere; }
+  :where([data-agate-typeset='prose']) :where(thead th, table > tr:first-child > th, tbody:first-child > tr:first-child > th) { white-space: nowrap; }
+  /* Images and video at most the column's width, in their proportions */
+  :where([data-agate-typeset='prose']) :where(img, video) { max-inline-size: 100%; block-size: auto; }
+  /* Code blocks wrap and keep their line breaks and spaces. data-agate-nowrap (with tabindex="0") scrolls instead.
+     Code gets no tracking: it would push monospace columns apart. */
+  :where([data-agate-typeset='prose']) :where(pre) { white-space: pre-wrap; overflow-wrap: anywhere; max-inline-size: 100%; }
+  :where([data-agate-typeset='prose']) :where(pre[data-agate-nowrap]) { white-space: pre; overflow-wrap: normal; overflow-x: auto; }
+  :where([data-agate-typeset]) :where(pre, code, kbd, samp) { letter-spacing: 0; font-feature-settings: normal; }
   :where([data-agate-typeset]) :where(rt) { letter-spacing: 0; line-height: 1; font-feature-settings: normal; }
 }

@@ -136,6 +136,17 @@ Knobs, on the marked element or anywhere around it (`:root` for the whole page):
 | `--agate-head-track` | by language | Room between letters in large headings and vertical text |
 | `--agate-measure` | `38em`, `33em` in English | Longest line |
 
+- In prose, tables, images and code blocks take the full width of the column, not the measure, and never more. Cells wrap, and a long word or URL may break anywhere; header cells in the top row stay on one line, so a narrow Japanese column does not end up one character per line. Images and video keep their proportions. Code blocks wrap and keep their line breaks and spaces; code gets no tracking.
+- A table wider than the column needs a wrapper to scroll sideways (making the table itself scroll can take away its table role in some browsers). A `figure` around it does, or any element marked `data-agate-scroll`. Give it `tabindex="0"` so it can be scrolled by keyboard, and a name if it has no caption:
+
+  ```html
+  <figure tabindex="0">
+    <table>…</table>
+    <figcaption>Prices by month</figcaption>
+  </figure>
+  ```
+
+- A code block that should not wrap (when columns must line up by eye): `<pre data-agate-nowrap tabindex="0">`. It scrolls sideways instead.
 - Setting tight (`palt` across, `vpal` down) works only with a font that has the data for it. Fonts served for the web often lack it even when the original has it; cut your own subset to keep it. Without it the headings keep ordinary spacing.
 - `vpal` has no effect in WebKit, which sets vertical text at ordinary spacing. `palt` is not used instead: it would set horizontal tightness down the line, and letters collide.
 - Vertical text names `vert` with the other features. Playwright's WebKit on Linux (26.4) did not add it by itself, and 、。 and brackets came out in their horizontal shapes. Safari on iPhone sets them in their vertical shapes; naming `vert` keeps every engine the same.

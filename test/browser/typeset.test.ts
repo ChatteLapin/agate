@@ -106,3 +106,41 @@ test('emphasis in a heading is as bold as the heading', async () => {
   assert.equal(await style(page, '#s', 'font-weight'), '700');
   await page.close();
 });
+
+test('prose: a wide table scrolls in its figure, the page does not; cells wrap, the top header row does not', async () => {
+  const cell = 'とても長いセルの中身'.repeat(6);
+  const body = `<div data-agate-typeset="prose" style="width:300px"><p id="p">本文</p>
+    <figure id="f" tabindex="0"><table id="t"><thead><tr><th id="h">見出しの列</th><th>見出しの列</th><th>見出しの列</th><th>見出しの列</th><th>見出しの列</th></tr></thead>
+    <tbody><tr><td id="c">${cell}</td><td>https://example.com/a/very/long/path/without/any/break/at/all</td><td>x</td><td>y</td><td>z</td></tr></tbody></table></figure></div>`;
+  const page = await open(body, 'figure{margin:0}');
+  assert.equal(await style(page, '#f', 'overflow-x'), 'auto');
+  assert.equal(await style(page, '#h', 'white-space'), 'nowrap');
+  assert.equal(await style(page, '#c', 'overflow-wrap'), 'anywhere');
+  const r = await page.evaluate(() => {
+    const f = document.querySelector('#f')!;
+    const h = document.querySelector('#h')!.getBoundingClientRect();
+    return { scrolls: f.scrollWidth > f.clientWidth, fw: f.getBoundingClientRect().width, page: document.documentElement.scrollWidth, headerLines: Math.round(h.height / 16) };
+  });
+  assert.ok(r.fw <= 300.5, JSON.stringify(r));
+  assert.ok(r.page <= 600, JSON.stringify(r));
+  assert.ok(r.headerLines <= 3, JSON.stringify(r)); // one line of text in the header, not one character per line
+  await page.close();
+});
+
+test('prose: images keep inside the column in proportion; code wraps unless asked not to, with no tracking', async () => {
+  const svg = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="500"/>');
+  const body = `<div data-agate-typeset="prose" style="width:300px"><p>本文<code id="ic">a_b</code></p>
+    <img id="i" src="data:image/svg+xml,${svg}" width="1000" height="500" alt="">
+    <pre id="pre">${'x'.repeat(200)}</pre><pre id="nw" data-agate-nowrap tabindex="0">${'y'.repeat(200)}</pre></div>`;
+  const page = await open(body);
+  await page.waitForFunction(() => (document.querySelector('#i') as HTMLImageElement).complete);
+  const img = await page.evaluate(() => document.querySelector('#i')!.getBoundingClientRect().toJSON() as DOMRect);
+  near(img.width, 300, 'image width');
+  near(img.height, 150, 'image height');
+  assert.equal(await style(page, '#pre', 'white-space'), 'pre-wrap');
+  assert.equal(await page.evaluate(() => { const p = document.querySelector('#pre')!; return p.scrollWidth <= p.clientWidth + 1; }), true);
+  assert.equal(await style(page, '#nw', 'white-space'), 'pre');
+  assert.equal(await style(page, '#nw', 'overflow-x'), 'auto');
+  near(px(await style(page, '#ic', 'letter-spacing')), 0, 'code tracking');
+  await page.close();
+});

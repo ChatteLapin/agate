@@ -14,6 +14,7 @@ Then open `specimen/out/index.html`. Every shot is there. A changed shot also sh
 | Option | |
 |---|---|
 | `--update` | Keep these shots as the ones to compare with next time |
+| `--plain` | Leave out agate's own `typeset.css`, which every page has otherwise |
 | `--css <file>` | Add a style sheet to every page. Repeatable |
 | `--mark <attribute>` | Write the marks as this attribute instead of `data-agate-typeset` |
 | `--rename <from>=<to>` | Write one value of the mark differently. Repeatable |
@@ -22,14 +23,14 @@ Then open `specimen/out/index.html`. Every shot is there. A changed shot also sh
 `--css`, `--mark` and `--rename` let you shoot another style sheet that does the same job, to compare with:
 
 ```bash
-npm run specimen -- --css path/to/other.css --mark data-other --rename vertical=tate
+npm run specimen -- --plain --css path/to/other.css --mark data-other --rename vertical=tate
 ```
 
 If Playwright's WebKit needs a wrapper to start on your machine (system libraries missing, say), give it as `AGATE_WEBKIT=/path/to/wrapper`.
 
 ## The cases
 
-`cases.ts`. Each case is one page with a width and a language. Marks are written as `data-agate-typeset="…"`, the way the typesetting part will read them. Before that part exists, the marks do nothing, so the shots show the browser's own setting. The vertical case sets `writing-mode` itself.
+`cases.ts`. Each case is one page with a width and a language. Marks are written as `data-agate-typeset="…"` and set by `src/typeset.css`. With `--plain` the marks do nothing, and the shots show the browser's own setting. The vertical case sets `writing-mode` itself, so that `/vertical` is seen in its direction either way.
 
 Keep the texts made up for this page, and name no product in them.
 

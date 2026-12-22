@@ -4,6 +4,7 @@
 //   npm run specimen -- --update        the same, then keep these shots as the ones to compare with next time
 //   npm run specimen -- --css a.css     add CSS to every page (repeatable)
 //   npm run specimen -- --mark data-x   write the marks as data-x="…" instead of data-agate-typeset="…"
+//   npm run specimen -- --plain         leave out agate's own typesetting (to shoot another style sheet alone)
 //   npm run specimen -- --chars         write specimen/fonts/chars.txt from the cases, for make-fonts.py
 //
 // See specimen/README.md.
@@ -23,6 +24,7 @@ const { values } = parseArgs({
   options: {
     update: { type: 'boolean', default: false },
     chars: { type: 'boolean', default: false },
+    plain: { type: 'boolean', default: false },
     css: { type: 'string', multiple: true, default: [] },
     mark: { type: 'string', default: 'data-agate-typeset' },
     // Values of the mark to write differently, as from=to: --rename vertical=tate
@@ -46,6 +48,7 @@ if (missing.length > 0) {
 
 const engines: readonly (readonly [string, BrowserType])[] = [['chromium', chromium], ['webkit', webkit]];
 const fonts = [['full', 'specimen.woff2'], ['flat', 'specimen-flat.woff2']] as const;
+const typesetCss = values.plain ? '' : readFileSync(join(HERE, '../src/typeset.css'), 'utf8');
 const extraCss = values.css.map((file) => readFileSync(resolve(file), 'utf8')).join('\n');
 const renames = new Map(values.rename.map((pair) => pair.split('=') as [string, string]));
 
@@ -59,7 +62,7 @@ function page(c: Case): string {
 html { font-family: Specimen; font-synthesis: none; font-size: 16px; color: #222; background: #fff; -webkit-text-size-adjust: none; }
 body { margin: 24px; }
 ${verticalCss}
-</style><style>${extraCss}</style><body>${markup(c)}</body></html>`;
+</style><style>${typesetCss}</style><style>${extraCss}</style><body>${markup(c)}</body></html>`;
 }
 
 interface Shot { case: Case; engine: string; font: string; file: string; state: 'same' | 'changed' | 'new'; pixels: number }
@@ -169,7 +172,7 @@ body { font: 14px/1.5 system-ui, sans-serif; margin: 24px; color: #222; }
 figure { margin: 0; } img { display: block; border: 1px solid #ccc; max-width: 100%; }
 .changed { color: #c00; } details img { margin-top: 4px; }
 </style><h1>agate specimen</h1>
-<p>${shots.length} shots, ${changed} changed${values.css.length ? `, extra CSS: ${values.css.map(escape).join(', ')}` : ''}.</p>
+<p>${shots.length} shots, ${changed} changed${values.plain ? ', without agate typeset' : ', with agate typeset'}${values.css.length ? `, extra CSS: ${values.css.map(escape).join(', ')}` : ''}.</p>
 ${sections.join('\n')}</html>`;
 }
 

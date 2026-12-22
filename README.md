@@ -7,13 +7,14 @@ Parts that help text reach people: in which language it is shown, how it is set,
 - **`/action`** (moving to a separate package for UI parts before 1.0) — a button that tells what it is doing: "Removing the background…" → "Building…" → "Done" → back. It keeps its size, cannot be pressed twice, can be cancelled, and shows why it failed right below.
 - **`/files`** (moving with `/action`) — one entry for files that are picked, dropped or pasted, with checks for type, size and count. Dropping beside the zone no longer makes the browser open the file.
 - **`/vertical`** — half-width letters, digits and brackets in vertical Japanese text, set so that they read well. Nobody has to retype them in full width first.
+- **`/typeset.css`** — Japanese and English text set for reading, by one mark: room between lines and letters, tight large headings, line length, line breaks and punctuation.
 
 These are made for ChatteLapin's own products. They are free to use, but support and answers to issues are not promised.
 
 ## Install
 
 ```bash
-npm install https://codeload.github.com/ChatteLapin/agate/tar.gz/refs/tags/v0.2.1
+npm install https://codeload.github.com/ChatteLapin/agate/tar.gz/refs/tags/v0.3.0
 ```
 
 ES modules with types. Not on npm.
@@ -127,6 +128,58 @@ const page = `<style>.title { writing-mode: vertical-rl } ${verticalCss}</style>
 - The parts are `<span>`s. A rule of yours like `.title span { display: block }` reaches them too: write `.title > span`.
 - `verticalRuns(text)` gives the pieces, `[{ text, kind }]`, for building elements yourself.
 - `verticalLength(text)` tells about how long the text gets, in em, without `letter-spacing`. Good enough to choose between one line and two.
+
+## Typesetting
+
+CSS only. Import it once, then mark what should be set.
+
+```css
+@import "@chattelapin/agate/typeset.css";
+```
+
+With Tailwind or other layers, name the order first, before any import. The order is fixed where a layer first appears:
+
+```css
+@layer theme, base, agate, components, utilities;
+@import "tailwindcss";
+@import "@chattelapin/agate/typeset.css";
+```
+
+```html
+<body data-agate-typeset="prose">          <!-- a page that is mostly writing: this one mark -->
+<div data-agate-typeset="prose">           <!-- in an app: only the block of writing -->
+<div data-agate-typeset="text">            <!-- text put straight into the element, with no p inside -->
+<p data-agate-typeset="display">           <!-- one line shown large, like a heading -->
+<h1 data-agate-typeset="vertical">         <!-- vertical text -->
+```
+
+| | What it does |
+|---|---|
+| Lines and letters | Room from the size of the type: more for small type, less for large |
+| Large headings | Set tight to the shapes of kana, broken where the meaning breaks, lines balanced |
+| Line length | Up to 38 characters in Japanese, 33em in English |
+| Japanese and Latin | A little room between them, without typing a space |
+| Punctuation and line breaks | Runs of brackets closed up; no small kana or ー at the start of a line |
+| Emphasis | Not slanted in Japanese, a little bolder instead (as bold as around it in headings and bold text) |
+
+Fonts, sizes and colours stay yours. Everything is in the layer `agate.typeset` with no specificity. A rule of yours outside any layer always wins, even `p { line-height: 1.5 }`; a rule in a layer wins when its layer comes after `agate` in the order above. Inside a mark, agate's values still win over `line-height` and `letter-spacing` inherited from outside.
+
+Knobs, on the marked element or anywhere around it (`:root` for the whole page):
+
+| | Default | |
+|---|---|---|
+| `--agate-air` | `1` | Room between lines in body text. `1.1` looser, `0.9` tighter |
+| `--agate-track` | `0em` | Added to the room between letters in body text |
+| `--agate-head-track` | by language | Room between letters in large headings and vertical text |
+| `--agate-measure` | `38em`, `33em` in English | Longest line |
+
+- Setting tight (`palt` across, `vpal` down) works only with a font that has the data for it. Fonts served for the web often lack it even when the original has it; cut your own subset to keep it. Without it the headings keep ordinary spacing.
+- `vpal` has no effect in WebKit, which sets vertical text at ordinary spacing. `palt` is not used instead: it would set horizontal tightness down the line, and letters collide.
+- Vertical text names `vert` with the other features. Playwright's WebKit on Linux (26.4) did not add it by itself, and 、。 and brackets came out in their horizontal shapes. Safari on Apple devices is not checked yet.
+- With `/vertical`, the pieces it marks get no tracking, and two digits set across get no vertical features.
+- Write names set in a Latin font (product names and the like) with `letter-spacing: 0`.
+- Do not type a half-width space after 、。 or a closing bracket. It shows once the punctuation is closed up.
+- A browser that lacks a newer property ignores just that line.
 
 ## Development
 

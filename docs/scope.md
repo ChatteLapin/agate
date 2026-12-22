@@ -23,7 +23,7 @@ The name is an old printer's size of type (see the README). It is about the care
 | Part | State | What it does |
 |---|---|---|
 | `/vertical` | 0.2 | Half-width letters, digits and brackets in vertical Japanese text |
-| Typesetting | planned | CSS for blocks of Japanese text: tracking, leading, line-break rules, hanging punctuation. It works with `/vertical`, which marks runs inside a line. The two only share `writing-mode`. |
+| `/typeset.css` | 0.3 | CSS for blocks of Japanese and English text: tracking, leading, line length, line-break rules, punctuation. It works with `/vertical`, which marks runs inside a line. |
 | Translation check | planned | Takes two plain objects (one per language) and reports keys that are missing on one side, placeholders that differ, and markup that is not closed. It does not depend on the file format or the library, so it can run in tests and on an admin page alike. |
 | Language choice | planned | Picks the language in order: a choice the person saved, then the browser, then a default. It can suggest a language without moving the person there. It keeps `<html lang>` in step, so `:lang()` rules and screen readers follow. |
 | Room for every language | planned | Keeps a label or heading as large as its longest version, in any language, so nothing jumps when the language or the state changes. |

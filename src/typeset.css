@@ -1,0 +1,92 @@
+/* agate typeset: Japanese and English text set for reading, by one mark.
+ *
+ *   data-agate-typeset="prose"     a block of writing: the paragraphs, lists, tables and headings inside it
+ *   data-agate-typeset="text"      text put straight into this element, with no p inside
+ *   data-agate-typeset="display"   one line shown large, like a heading, inside prose or not
+ *   data-agate-typeset="vertical"  vertical text (a heading, a spine, a short passage)
+ *
+ * Knobs, written on the marked element or on any element around it (:root for the whole page):
+ *   --agate-air         room between lines in body text. 1 is the default, 1.1 looser, 0.9 tighter
+ *   --agate-track       added to the room between letters in body text. Default 0em
+ *   --agate-head-track  room between letters in large headings, after they are set tight
+ *   --agate-measure     longest line. Japanese in em (characters)
+ *
+ * Everything is in one layer and has no specificity: a rule of yours outside any layer, or in a layer
+ * after agate, wins.
+ * Fonts, sizes and colours stay yours.
+ */
+@layer agate.typeset {
+  /* ---- Line breaks, punctuation, the room between Japanese and Latin ---- */
+  /* Defaults by language. The knobs themselves are never set here, so a knob set further out
+     still reaches marks nested inside. */
+  :where([data-agate-typeset]) {
+    --agate-default-head-track: calc(0.01em + 0.085rem);
+    --agate-default-measure: 38em;
+    line-break: strict;             /* no small kana or ー at the start of a line */
+    font-kerning: normal;
+    text-autospace: normal;         /* a little room between Japanese and Latin, without typing a space */
+    text-spacing-trim: normal;      /* close up runs of brackets and punctuation */
+    hanging-punctuation: allow-end; /* 、。 at the end of a line may hang outside (where supported) */
+  }
+  :where([data-agate-typeset]:lang(en)) { --agate-default-head-track: -0.005em; --agate-default-measure: 33em; }
+
+  /* ---- Body text: the smaller the type, the more room between lines and letters ----
+     13px → 1.93 and +0.04em, 15px → 1.84 and +0.03em, 17px → 1.77 and +0.02em */
+  :where([data-agate-typeset='prose']) :where(p, li, dd, dt, td, th, blockquote, figcaption, caption, summary),
+  :where([data-agate-typeset='text']) {
+    line-height: calc((1.25em + 0.55rem) * var(--agate-air, 1));
+    letter-spacing: calc(0.07rem - 0.045em + var(--agate-track, 0em));
+  }
+  :where([data-agate-typeset='prose']) :where(p, li, dd, dt, td, th, blockquote, figcaption, caption, summary):where(:lang(en)),
+  :where([data-agate-typeset='text']:lang(en)) {
+    line-height: calc((1em + 0.6rem) * var(--agate-air, 1));
+    letter-spacing: calc(0.02rem - 0.016em + var(--agate-track, 0em));
+  }
+  :where([data-agate-typeset='prose']) :where(p, blockquote, figcaption),
+  :where([data-agate-typeset='text']) {
+    max-inline-size: var(--agate-measure, var(--agate-default-measure));
+    text-wrap: pretty;              /* no last line of one or two characters */
+  }
+
+  /* ---- Headings: set tight to the shapes of kana, broken where the meaning breaks ----
+     Setting tight (palt) works only with a font that has the data for it.
+     18px → 1.51 and +0.09em, 34px → 1.34 and +0.05em, 56px → 1.26 and +0.03em */
+  :where([data-agate-typeset='prose']) :where(h1, h2, h3, h4, h5, h6),
+  :where([data-agate-typeset='display']) {
+    line-height: calc(1.15em + 0.4rem);
+    text-wrap: balance;
+    word-break: auto-phrase;
+  }
+  :where([data-agate-typeset='prose']) :where(h1, h2),
+  :where([data-agate-typeset='display']) {
+    letter-spacing: var(--agate-head-track, var(--agate-default-head-track));
+    font-feature-settings: 'palt' 1, 'kern' 1;
+  }
+  /* Small headings are not set tight: small type set tight is hard to read, and Latin in it looks loose.
+     Mark a large h3 with data-agate-typeset="display". */
+  :where([data-agate-typeset='prose']) :where(h3, h4, h5, h6):where(:lang(ja)):where(:not([data-agate-typeset='display'])) {
+    letter-spacing: calc(0.07rem - 0.045em + var(--agate-track, 0em));
+  }
+
+  /* ---- Vertical ----
+     vpal only. palt would set horizontal tightness down the line, and letters collide.
+     vert is named because one engine (WebKit on Linux) did not add it by itself. */
+  :where([data-agate-typeset='vertical']) {
+    writing-mode: vertical-rl;
+    letter-spacing: var(--agate-head-track, var(--agate-default-head-track));
+    font-feature-settings: 'vert' 1, 'vpal' 1, 'vkrn' 1;
+  }
+  /* The pieces /vertical marks keep their own room: no tracking between upright letters,
+     and the box of two digits set across is set like horizontal text. */
+  :where([data-agate-typeset]) :where(.agate-upright, .agate-combine) { letter-spacing: 0; }
+  :where([data-agate-typeset]) :where(.agate-combine) { font-feature-settings: normal; }
+
+  /* ---- Japanese emphasis is not slanted (Japanese fonts have no italic; it is only skewed) ---- */
+  :where([data-agate-typeset]) :where(em, i, cite):where(:lang(ja)) { font-style: normal; font-weight: 500; }
+  /* …but never lighter than bold around it */
+  :where([data-agate-typeset]) :where(h1, h2, h3, h4, h5, h6, th, strong, b, [data-agate-typeset='display']) :where(em, i, cite):where(:lang(ja)) { font-weight: inherit; }
+
+  /* ---- Digits in tables line up; ruby gets no tracking or tight setting ---- */
+  :where([data-agate-typeset='prose']) :where(table) { font-variant-numeric: tabular-nums; }
+  :where([data-agate-typeset]) :where(rt) { letter-spacing: 0; line-height: 1; font-feature-settings: normal; }
+}

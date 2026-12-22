@@ -30,6 +30,10 @@
       "types": "./dist/match.d.ts",
       "default": "./dist/match.js"
     },
+    "./width": {
+      "types": "./dist/width.d.ts",
+      "default": "./dist/width.js"
+    },
     "./typeset.css": "./dist/typeset.css"
   },
   "files": [

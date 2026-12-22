@@ -8,6 +8,7 @@ Parts that help text reach people: in which language it is shown, how it is set,
 - **`/files`** (moved to hedon with `/action`) — one entry for files that are picked, dropped or pasted, with checks for type, size and count. Dropping beside the zone no longer makes the browser open the file.
 - **`/vertical`** — half-width letters, digits and brackets in vertical Japanese text, set so that they read well. Nobody has to retype them in full width first.
 - **`/match`** — comparing text for search: full and half width, hiragana and katakana, case and spaces are folded, and matches come back as ranges in the original text, ready to mark.
+- **`/width`** — narrowing text for a fixed width, such as a printed label: half-width forms before cutting anything.
 - **`/typeset.css`** — Japanese and English text set for reading, by one mark: room between lines and letters, tight large headings, line length, line breaks and punctuation.
 
 These are made for ChatteLapin's own products. They are free to use, but support and answers to issues are not promised.
@@ -75,6 +76,19 @@ searchVariants('ｶﾀｶﾅ');            // ['カタカナ', 'かたかな']
 - `searchVariants(query)` is for a search that can only match the literal text, such as a database: the query as typed (NFKC), in hiragana and in katakana, without duplicates.
 - Kanji and their readings are not matched, and the long vowel mark (ー) is kept.
 - Characters are grouped with `Intl.Segmenter` where it exists; elsewhere, a character with the marks after it.
+
+## Width
+
+```ts
+import { toHalfWidth } from '@chattelapin/agate/width';
+
+toHalfWidth('ＡＢＣ　カタカナ・ガ'); // 'ABC ｶﾀｶﾅ･ｶﾞ'
+```
+
+- Full-width letters, digits and symbols become ASCII, the full-width space a normal space, and katakana half-width, with ー, ・, 。, 、, 「 and 」. Kanji, hiragana and what is already half-width stay, and so do katakana with no half-width form (ヵ, ヶ).
+- NFKC goes the other way for kana, so this has its own table. Combining voicing marks are composed first.
+- A voiced kana becomes two characters (ガ → ｶﾞ): narrower, but longer. Measure width, not length.
+- For display and print only. Do not store the result in place of the original.
 
 ## Typesetting
 

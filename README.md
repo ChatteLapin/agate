@@ -7,6 +7,7 @@ Parts that help text reach people: in which language it is shown, how it is set,
 - **`/action`** (moved to [hedon](https://github.com/ChatteLapin/hedon); kept here unchanged until 1.0) — a button that tells what it is doing: "Removing the background…" → "Building…" → "Done" → back. It keeps its size, cannot be pressed twice, can be cancelled, and shows why it failed right below.
 - **`/files`** (moved to hedon with `/action`) — one entry for files that are picked, dropped or pasted, with checks for type, size and count. Dropping beside the zone no longer makes the browser open the file.
 - **`/vertical`** — half-width letters, digits and brackets in vertical Japanese text, set so that they read well. Nobody has to retype them in full width first.
+- **`/match`** — comparing text for search: full and half width, hiragana and katakana, case and spaces are folded, and matches come back as ranges in the original text, ready to mark.
 - **`/typeset.css`** — Japanese and English text set for reading, by one mark: room between lines and letters, tight large headings, line length, line breaks and punctuation.
 
 These are made for ChatteLapin's own products. They are free to use, but support and answers to issues are not promised.
@@ -58,6 +59,22 @@ const page = `<style>.title { writing-mode: vertical-rl } ${verticalCss}</style>
 - The parts are `<span>`s. A rule of yours like `.title span { display: block }` reaches them too: write `.title > span`.
 - `verticalRuns(text)` gives the pieces, `[{ text, kind }]`, for building elements yourself.
 - `verticalLength(text)` tells about how long the text gets, in em, without `letter-spacing`. Good enough to choose between one line and two.
+
+## Matching text
+
+```ts
+import { findMatches, foldForSearch, searchVariants } from '@chattelapin/agate/match';
+
+foldForSearch('ＡＢＣ　ｶﾀｶﾅ');      // 'abc かたかな'
+findMatches('ｶﾞｲﾄﾞとガイド', 'がいど'); // [{ start: 0, end: 5 }, { start: 6, end: 9 }]
+searchVariants('ｶﾀｶﾅ');            // ['カタカナ', 'かたかな']
+```
+
+- `foldForSearch(text)` folds for comparing: NFKC, katakana to hiragana, lower case, runs of spaces to one, trimmed. Fold both sides, then compare. The result is for comparing only: show and store the original.
+- `findMatches(text, query)` gives where the query matches, as ranges in the original text (UTF-16 code units, for `slice`), in order and without overlaps. Folding changes length (ｶﾞ is two characters and folds to one; ㌔ folds to two), so the ranges come from a map kept while folding, not from positions in the folded text. A range covers whole characters as a reader sees them: a letter with its marks, a kana with its voicing mark, an emoji with its modifiers. Drawing the marks is yours; build them with DOM nodes, not by pasting HTML.
+- `searchVariants(query)` is for a search that can only match the literal text, such as a database: the query as typed (NFKC), in hiragana and in katakana, without duplicates.
+- Kanji and their readings are not matched, and the long vowel mark (ー) is kept.
+- Characters are grouped with `Intl.Segmenter` where it exists; elsewhere, a character with the marks after it.
 
 ## Typesetting
 

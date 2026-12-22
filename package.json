@@ -2,7 +2,7 @@
   "name": "@chattelapin/agate",
   "version": "0.3.0",
   "private": true,
-  "description": "Small, framework-free UI parts for the web: a button that tells what it is doing, one entry for picked, dropped and pasted files, and half-width text in vertical Japanese.",
+  "description": "Text for the web: which language to show, how to set it, how to make it fit. Vertical Japanese, typesetting, and comparing text for search. No framework.",
   "license": "MIT",
   "author": "ChatteLapin",
   "repository": {
@@ -25,6 +25,10 @@
     "./vertical": {
       "types": "./dist/vertical.d.ts",
       "default": "./dist/vertical.js"
+    },
+    "./match": {
+      "types": "./dist/match.d.ts",
+      "default": "./dist/match.js"
     },
     "./typeset.css": "./dist/typeset.css"
   },

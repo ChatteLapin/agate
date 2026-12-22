@@ -1,12 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (2026-12-23)
 
 - `/match`: `foldForSearch`, `searchVariants` and `findMatches`, for comparing text in search and marking what matched. The ranges are in the original text and never split a character.
 - `/width`: `toHalfWidth`, for narrowing text to a fixed width (full-width ASCII, the full-width space, and katakana with Japanese marks).
 - typeset.css (prose): tables, images and code blocks use the column's full width and never more. Cells wrap, the top header row does not; a `figure` around a table (or `data-agate-scroll`) scrolls sideways; images keep their proportions; code blocks wrap unless marked `data-agate-nowrap`; code gets no tracking.
 - `/action` and `/files` moved to hedon (`@chattelapin/hedon`). They stay here unchanged until 1.0; change the import path to move. Their documentation is in hedon.
-- Docs (scope): matching text for search, and half-width narrowing, are planned.
 - Docs: Safari on iPhone sets vertical punctuation and brackets in their vertical shapes (checked on a device).
 
 ## 0.3.0 (2026-12-22)

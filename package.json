@@ -1,6 +1,6 @@
 {
   "name": "@chattelapin/agate",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "description": "Small, framework-free UI parts for the web: a button that tells what it is doing, one entry for picked, dropped and pasted files, and half-width text in vertical Japanese.",
   "license": "MIT",
@@ -10,7 +10,9 @@
     "url": "git+https://github.com/ChatteLapin/agate.git"
   },
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "**/*.css"
+  ],
   "exports": {
     "./action": {
       "types": "./dist/action.d.ts",
@@ -23,7 +25,8 @@
     "./vertical": {
       "types": "./dist/vertical.d.ts",
       "default": "./dist/vertical.js"
-    }
+    },
+    "./typeset.css": "./dist/typeset.css"
   },
   "files": [
     "dist",
@@ -32,7 +35,7 @@
     "CHANGELOG.md"
   ],
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/typeset.css dist/typeset.css",
     "type-check": "tsc --noEmit",
     "test": "node --import tsx --test test/*.test.ts",
     "test:browser": "node --import tsx --test test/browser/*.test.ts",

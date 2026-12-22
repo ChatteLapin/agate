@@ -1,0 +1,55 @@
+# What agate is for
+
+agate helps text reach people: in which language it is shown, how it is set, and how it fits the space it is given. Almost every product shows text, so agate is meant to be used by all of them, on the web and, where no page is involved, in bots and on servers too.
+
+The name is an old printer's size of type (see the README). It is about the care that makes small print readable, so agate keeps to text.
+
+## The line
+
+**In:** which language to show, how to set it, how to make it fit.
+
+**Out:** what to say, and what to draw it with.
+
+| In | Out |
+|---|---|
+| Choosing the language, and telling the page which one it is | The dictionaries and the wording |
+| Checking that translations match | Routing and translation engines (a framework already does this) |
+| Vertical text, typesetting, ruby | How a language switch looks |
+| Room for the longest text, in every language | UI parts that are not about text |
+| Width, truncation and number formats | |
+
+## What is here, and what is planned
+
+| Part | State | What it does |
+|---|---|---|
+| `/vertical` | 0.2 | Half-width letters, digits and brackets in vertical Japanese text |
+| Typesetting | planned | CSS for blocks of Japanese text: tracking, leading, line-break rules, hanging punctuation. It works with `/vertical`, which marks runs inside a line. The two only share `writing-mode`. |
+| Translation check | planned | Takes two plain objects (one per language) and reports keys that are missing on one side, placeholders that differ, and markup that is not closed. It does not depend on the file format or the library, so it can run in tests and on an admin page alike. |
+| Language choice | planned | Picks the language in order: a choice the person saved, then the browser, then a default. It can suggest a language without moving the person there. It keeps `<html lang>` in step, so `:lang()` rules and screen readers follow. |
+| Room for every language | planned | Keeps a label or heading as large as its longest version, in any language, so nothing jumps when the language or the state changes. |
+| Ruby | planned | Draws ruby. The markup that marks it in a dictionary differs between products, so the reader is passed in. |
+| Width and truncation | later | Text width that counts East Asian wide characters, and cutting text to fit with "…". No DOM. |
+| Number, date and money formats | later | Japanese ways of writing them. No DOM. |
+| Term check | later | Takes a glossary from the caller and reports words translated in more than one way. agate holds no glossary. |
+
+The order follows what products need now. A part is built when a product needs it, but the test for keeping it is the same as for anything here: would we keep it even if nobody used it for a while?
+
+### Leaving: `/action` and `/files`
+
+`/action` (a button that tells what it is doing) and `/files` (one entry for picked, dropped and pasted files) are UI parts, not text. They will move to a separate package for UI parts before agate 1.0. Until that package exists they stay here, and they do not change shape. The move comes with a minor version and a note in the changelog on how to switch.
+
+## How it is built
+
+- **Two layers.** Parts with no DOM (checks, width, formats, language choice from given inputs) run anywhere, in Node and in bots. Parts that need the page (vertical text, typesetting, ruby, room for every language) are separate entry points.
+- **One entry point per part.** Taking one part never loads another.
+- **No runtime dependencies.** No framework. Hooks for React and the like are shown in the README, as for `/action`.
+- **Generic words only.** This repository is public. The code and the docs name no product and describe no product's own rules. A rule one product prefers (a house style for punctuation, say) is passed in as an option. It is never the default.
+- **Looks stay with the caller.** agate sets what reading needs (layout, spacing, direction) and leaves colour and decoration alone.
+
+## Keeping it stable
+
+Everything that shows text may come to depend on agate, so a mistake here shows up everywhere.
+
+- Versions follow semver. Until 1.0 a breaking change raises the minor version, and the changelog says how to move.
+- Text that looks wrong rarely fails a unit test. Each part that draws will get a specimen page, shot in Chromium and WebKit and compared with the last shots. This comes before the typesetting part.
+- The browser tests that exist now run in both engines and stay that way.

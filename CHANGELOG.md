@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Docs: agate keeps to text. What belongs here and what is planned is in `docs/scope.md`. `/action` and `/files` will move to a separate package for UI parts before 1.0. They stay here, unchanged, until then.
+
 ## 0.2.1 (2026-12-21)
 
 - `/vertical`: `agate-one-line` for text that never wraps. With a web font, Chrome no longer sets two digits off the middle there.

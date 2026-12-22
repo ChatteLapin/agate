@@ -35,7 +35,8 @@
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "type-check": "tsc --noEmit",
     "test": "node --import tsx --test test/*.test.ts",
-    "test:browser": "node --import tsx --test test/browser/*.test.ts"
+    "test:browser": "node --import tsx --test test/browser/*.test.ts",
+    "specimen": "node --import tsx specimen/shoot.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

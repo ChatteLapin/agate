@@ -7,7 +7,9 @@ import { chromium, webkit, type Browser, type Page } from 'playwright';
 import { verticalCss, verticalHtml, verticalLength } from '../../src/vertical.js';
 
 let browser: Browser;
-before(async () => { browser = await (process.env['BROWSER'] === 'webkit' ? webkit : chromium).launch(); });
+// A WebKit that needs a wrapper to start (system libraries missing, say): AGATE_WEBKIT=/path/to/it
+const WEBKIT_PATH = process.env['BROWSER'] === 'webkit' ? process.env['AGATE_WEBKIT'] : undefined;
+before(async () => { browser = await (process.env['BROWSER'] === 'webkit' ? webkit : chromium).launch(WEBKIT_PATH ? { executablePath: WEBKIT_PATH } : {}); });
 after(() => browser?.close());
 
 // Playwright's WebKit on Linux gives standing letters the length they have on their side. Safari does not.

@@ -7,7 +7,9 @@ import { chromium, webkit, type Browser, type Page } from 'playwright';
 
 const DIST = join(import.meta.dirname, '../../dist');
 let browser: Browser;
-before(async () => { browser = await (process.env['BROWSER'] === 'webkit' ? webkit : chromium).launch(); });
+// A WebKit that needs a wrapper to start (system libraries missing, say): AGATE_WEBKIT=/path/to/it
+const WEBKIT_PATH = process.env['BROWSER'] === 'webkit' ? process.env['AGATE_WEBKIT'] : undefined;
+before(async () => { browser = await (process.env['BROWSER'] === 'webkit' ? webkit : chromium).launch(WEBKIT_PATH ? { executablePath: WEBKIT_PATH } : {}); });
 after(() => browser?.close());
 
 async function open(body: string, width = 375): Promise<{ page: Page; errors: string[] }> {

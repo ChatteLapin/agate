@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Specimen (`npm run specimen`, `specimen/`): the same texts shot in Chromium and WebKit, with one font with and without the data for tight setting, compared with the last shots. For working on parts that draw text. Not in the package.
+
+## Unreleased
+
 - Docs: agate keeps to text. What belongs here and what is planned is in `docs/scope.md`. `/action` and `/files` will move to a separate package for UI parts before 1.0. They stay here, unchanged, until then.
 
 ## 0.2.1 (2026-12-21)

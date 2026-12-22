@@ -135,8 +135,10 @@ npm ci
 npm run type-check
 npm test
 npm run build && npm run test:browser   # needs: npx playwright install chromium
+BROWSER=webkit npm run test:browser     # needs: npx playwright install webkit
+npm run specimen                        # shots to compare, see specimen/README.md
 ```
 
-`dist/` is committed, so a tag can be installed without a build step.
+`dist/` is committed, so a tag can be installed without a build step. If Playwright's WebKit needs a wrapper to start on your machine, give it as `AGATE_WEBKIT=/path/to/wrapper`.
 
 MIT

@@ -51,5 +51,5 @@ The order follows what products need now. A part is built when a product needs i
 Everything that shows text may come to depend on agate, so a mistake here shows up everywhere.
 
 - Versions follow semver. Until 1.0 a breaking change raises the minor version, and the changelog says how to move.
-- Text that looks wrong rarely fails a unit test. Each part that draws will get a specimen page, shot in Chromium and WebKit and compared with the last shots. This comes before the typesetting part.
+- Text that looks wrong rarely fails a unit test. Each part that draws gets cases in the specimen (`specimen/`), shot in Chromium and WebKit and compared with the last shots.
 - The browser tests that exist now run in both engines and stay that way.

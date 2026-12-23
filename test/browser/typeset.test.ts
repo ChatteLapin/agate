@@ -107,6 +107,13 @@ test('emphasis in a heading is as bold as the heading', async () => {
   await page.close();
 });
 
+test('prose: the top header row does not wrap, also after a caption; the first body row under a thead does', async () => {
+  const page = await open(`<div data-agate-typeset="prose"><table><caption>表題</caption><colgroup><col></colgroup><tbody><tr><th id="a">見出し</th></tr><tr><th id="b">見出し</th></tr></tbody></table>
+    <table><caption>表題</caption><thead><tr><th id="c">見出し</th></tr></thead><tbody><tr><th id="d">見出し</th></tr></tbody></table></div>`, '');
+  assert.deepEqual(await Promise.all(['#a', '#b', '#c', '#d'].map((s) => style(page, s, 'white-space'))), ['nowrap', 'normal', 'nowrap', 'normal']);
+  await page.close();
+});
+
 test('prose: a wide table scrolls in its figure, the page does not; cells wrap, the top header row does not', async () => {
   const cell = 'とても長いセルの中身'.repeat(6);
   const body = `<div data-agate-typeset="prose" style="width:300px"><p id="p">本文</p>

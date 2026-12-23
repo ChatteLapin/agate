@@ -102,7 +102,7 @@
   /* Cells wrap, and a long word or URL may break anywhere. Header cells in the top row do not wrap:
      Japanese breaks between any two characters, and a narrow column would end up one character per line. */
   :where([data-agate-typeset='prose']) :where(td, th) { overflow-wrap: anywhere; }
-  :where([data-agate-typeset='prose']) :where(thead th, table > tr:first-child > th, tbody:first-child > tr:first-child > th) { white-space: nowrap; }
+  :where([data-agate-typeset='prose']) :where(thead th, table > tr:first-child > th, table:not(:has(> thead)) > tbody:first-of-type > tr:first-child > th) { white-space: nowrap; }
   /* Images and video at most the column's width, in their proportions */
   :where([data-agate-typeset='prose']) :where(img, video) { max-inline-size: 100%; block-size: auto; }
   /* Code blocks wrap and keep their line breaks and spaces. data-agate-nowrap (with tabindex="0") scrolls instead.

@@ -21,6 +21,7 @@ export const verticalCss = '.agate-upright{text-orientation:upright}.agate-combi
 const WORD = String.raw `[!#-&*-;=?-Z\\^_a-z|~\u00a2-\u00a5\u00b0\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u036f\u0370-\u052f\u1e00-\u1eff\u2010-\u2013\u20ac]`;
 // Words joined by spaces or an apostrophe are one phrase: in "ABC Store 24" nothing stands.
 const PIECE = new RegExp(`[()[\\]]|${WORD}+(?:[ \\u00a0'\\u2019]+${WORD}+)*`, 'g');
+const WORD_CHAR = new RegExp(WORD);
 const NARROW = new RegExp(`^(?:${WORD}|[ -~\\u00a0])`);
 // Next to these a bracket needs no room: they bring their own, or belong right beside it.
 const NO_ROOM = '（）「」『』【】〔〕《》〈〉［］｛｝、。，．・';
@@ -66,11 +67,19 @@ function kindOf(phrase) {
     // Capitals, also with one or two digits (A4, 2LDK). Long numbers with a unit (100V) stay as they are.
     return /^(?=.*[A-Z])(?!.*\d{3})[A-Z\d]{1,4}$/.test(phrase) ? 'upright' : 'plain';
 }
+/** Whether the text before a mark is Latin lying on its side: then the mark lies too. Brackets, quotes and dots in between tell nothing. */
+function afterLying(text, at, stoodUntil) {
+    let i = at - 1;
+    while (i >= 0 && /[()[\]"'\u2018-\u201f\u2026.]/.test(text.charAt(i)))
+        i--;
+    return i >= stoodUntil && WORD_CHAR.test(text.charAt(i));
+}
 /** Cuts a text into runs and says how to set each. Joined together, the runs are the text again. */
 export function verticalRuns(text) {
     const runs = [];
     const brackets = bracketKinds(text);
     let end = 0;
+    let stoodUntil = 0; // the end of the last letters or digits that stand
     const add = (at, piece, kind) => {
         if (kind === 'plain')
             return;
@@ -79,17 +88,25 @@ export function verticalRuns(text) {
         runs.push({ text: piece, kind });
         end = at + piece.length;
     };
-    for (const { 0: piece, index } of text.matchAll(PIECE)) {
-        if (/^[()[\]]/.test(piece)) {
-            add(index, piece, brackets.get(index) ?? 'plain');
+    for (const { 0: found, index } of text.matchAll(PIECE)) {
+        if (/^[()[\]]/.test(found)) {
+            add(index, found, brackets.get(index) ?? 'plain');
             continue;
         }
+        // The digit of a keycap emoji (1️⃣) belongs to the marks after it.
+        const piece = /[\ufe0e\ufe0f\u20e3]/.test(text.charAt(index + found.length)) ? found.slice(0, -1) : found;
+        if (!piece)
+            continue;
         // "JR!" is JR and a mark, but "Hello!" stays one word on its side.
         let cut = piece.length;
         while (cut > 0 && '!?'.includes(piece.charAt(cut - 1)))
             cut--;
         const kind = cut > 0 ? kindOf(piece.slice(0, cut)) : 'plain';
         if (cut > 0 && kind === 'plain')
+            continue;
+        if (cut > 0)
+            stoodUntil = index + cut;
+        else if (afterLying(text, index, stoodUntil))
             continue;
         add(index, piece.slice(0, cut), kind);
         if (cut < piece.length)

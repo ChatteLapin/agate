@@ -49,3 +49,14 @@ test('a long text is cut in reasonable time', () => {
   verticalRuns('A '.repeat(100_000) + '\u3000' + ' '.repeat(100_000));
   assert.ok(performance.now() - t < 1000);
 });
+
+test('keycap emoji stay whole', () => {
+  for (const [text, want] of [['第1\uFE0F\u20E3', '第1\uFE0F\u20E3'], ['1\u20E3と2', '1\u20E3と<2>'], ['番号12\uFE0F\u20E3', '番号<1>2\uFE0F\u20E3']] as const) assert.equal(show(text), want);
+});
+
+test('a mark after a closing bracket or quote lies when the Latin text before it lies', () => {
+  for (const [text, want] of [
+    ['Hello (world)!', 'Hello (world)!'], ['He said "no"!', 'He said "no"!'], ['Wait…!', 'Wait…!'], ['“Go”!', '“Go”!'],
+    ['架空(案内)!', '架空_(案内)_<!>'], ['架空…!', '架空…<!>'], ['(JR)!', '(<JR>)<!>'], ['「ABC」!', '「<ABC>」<!>'], ['!', '<!>'],
+  ] as const) assert.equal(show(text), want);
+});

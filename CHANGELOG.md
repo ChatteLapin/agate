@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+Fixes from a full review.
+
+- `/width`: `toHalfWidth` changes only what it narrows. It composed the whole text before, which swapped some kanji for another form (U+FA19 for U+795E, common in names).
+- `/vertical`: keycap emoji (1️⃣) stay whole. `!` and `?` after a closing bracket or quote lie on their side when the Latin text before them does.
+- typeset.css (prose): the top header row stays on one line also in a table with a `caption` or `colgroup`.
+
 ## 0.4.0 (2026-12-23)
 
 - `/match`: `foldForSearch`, `searchVariants` and `findMatches`, for comparing text in search and marking what matched. The ranges are in the original text and never split a character.

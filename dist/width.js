@@ -30,15 +30,20 @@ function kanaToHalf(c) {
  * Narrows text for a space of a fixed width. Full-width letters, digits and symbols (U+FF01–FF5E) become ASCII,
  * the full-width space a normal space, and katakana half-width with the long vowel mark, the middle dot and
  * the Japanese full stop, comma and corner brackets. Kanji, hiragana and what is already half-width stay;
- * so do katakana with no half-width form (ヵ, ヶ). Combining voicing marks are composed first.
+ * so do katakana with no half-width form (ヵ, ヶ). A combining voicing mark goes with its kana.
  *
  * A voiced kana becomes two characters (ガ → ｶﾞ): narrower, but longer, so measure width, not length.
  * For display and print only: do not store the result in place of the original.
  */
 export function toHalfWidth(text) {
     let out = '';
-    for (const c of text.normalize('NFC')) {
+    // Only kana and their marks are composed. NFC for the whole text would also swap some kanji for another form (U+FA19 → U+795E).
+    for (const c of text.replace(/[\u3040-\u30ff][\u3099\u309a]/g, (kana) => kana.normalize('NFC'))) {
         const code = c.codePointAt(0);
+        if ((code === 0x3099 || code === 0x309a) && !/[\uff66-\uff9d]$/.test(out)) {
+            out += c; // the mark of something that stays as it is (hiragana)
+            continue;
+        }
         if (code >= 0xff01 && code <= 0xff5e)
             out += String.fromCharCode(code - 0xfee0);
         else if (code === 0x3000)

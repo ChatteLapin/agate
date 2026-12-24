@@ -8,7 +8,7 @@ Parts that help text reach people: in which language it is shown, how it is set,
 - **`/files`** (moved to hedon with `/action`) — one entry for files that are picked, dropped or pasted, with checks for type, size and count. Dropping beside the zone no longer makes the browser open the file.
 - **`/vertical`** — half-width letters, digits and brackets in vertical Japanese text, set so that they read well. Nobody has to retype them in full width first.
 - **`/match`** — comparing text for search: full and half width, hiragana and katakana, case and spaces are folded, and matches come back as ranges in the original text, ready to mark.
-- **`/width`** — narrowing text for a fixed width, such as a printed label: half-width forms before cutting anything.
+- **`/width`** — fitting text into a fixed width, such as a printed label or a plain-text table: half-width forms first, then measuring, then cutting with "…".
 - **`/date`** — dates and times as people write them in Japanese: 12/24(木) 09:05, 3分前, 12/4(金)〜12/10(木).
 - **`/typeset.css`** — Japanese and English text set for reading, by one mark: room between lines and letters, tight large headings, line length, line breaks and punctuation.
 
@@ -81,15 +81,27 @@ searchVariants('ｶﾀｶﾅ');            // ['カタカナ', 'かたかな']
 ## Width
 
 ```ts
-import { toHalfWidth } from '@chattelapin/agate/width';
+import { textWidth, toHalfWidth, truncate } from '@chattelapin/agate/width';
 
 toHalfWidth('ＡＢＣ　カタカナ・ガ'); // 'ABC ｶﾀｶﾅ･ｶﾞ'
+textWidth('漢字ABC');              // 7
+truncate('漢字かなカナ', 9);        // '漢字かな…'
 ```
+
+`toHalfWidth(text)` narrows without losing anything:
 
 - Full-width letters, digits and symbols become ASCII, the full-width space a normal space, and katakana half-width, with ー, ・, 。, 、, 「 and 」. Kanji, hiragana and what is already half-width stay, and so do katakana with no half-width form (ヵ, ヶ).
 - NFKC goes the other way for kana, so this has its own table. Combining voicing marks are composed first.
 - A voiced kana becomes two characters (ガ → ｶﾞ): narrower, but longer. Measure width, not length.
 - For display and print only. Do not store the result in place of the original.
+
+`textWidth(text)` counts half-width cells: 1 for a letter or a half-width kana, 2 for kanji, kana and emoji, 0 for combining marks and controls. `truncate(text, maxWidth)` cuts to fit that many cells.
+
+- They are for places where characters have fixed widths: labels, plain-text messages and tables, terminals. In a proportional font the count is an estimate; on a page, let CSS cut the text (`text-overflow`, `line-clamp`).
+- Characters like `…` `①` `○` `→` are full width in most Japanese fonts and narrow elsewhere (Unicode calls them ambiguous; some accented letters such as `é` are among them). They count as 1; pass `{ ambiguous: 'wide' }` when the place shows them full width.
+- `truncate` never splits a character (`ｶﾞ`, a letter with its marks, a joined emoji), and drops spaces before the ellipsis, so the result can be narrower than asked, never wider. The ellipsis counts too. Change it with `{ ellipsis: '...' }`, or cut without one with `''`.
+- One line at a time: a line break has no width.
+- Limits given in characters or bytes are something else. Do not use this for the length of a database column.
 
 ## Dates and times
 

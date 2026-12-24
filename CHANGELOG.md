@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `/width`: `textWidth`, the width of text in half-width cells (Unicode 17), and `truncate`, cutting text to fit with "…" without splitting a character.
+
 ## 0.5.0 (2026-12-24)
 
 - `/date`: dates and times as people write them in Japanese. `dates({ timeZone })` gives `date` (12/24(木), with the year when it is another one), `dateTime`, `time`, `brief` for lists, `ago` (3分前) and `daysAgo` (昨日), `range`, and `key`, `dateTimeKey` and `today` for storing, comparing and form fields. The zone is always given, a date without a time never moves a day, and an empty or unreadable value shows nothing. `formatDuration` writes a length of time (1時間30分, or 1:30).

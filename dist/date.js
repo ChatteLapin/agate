@@ -182,7 +182,7 @@ export function dates(options) {
             if (!a)
                 return `〜${side(b, showsYear(b.wall, style))}`;
             if (dayOf(a.wall) === dayOf(b.wall)) {
-                return withTime && a.hasTime && b.hasTime && a.wall !== b.wall ? `${first}〜${writeTime(b.wall, style)}` : first;
+                return withTime && b.hasTime && (!a.hasTime || a.wall !== b.wall) ? `${first}〜${writeTime(b.wall, style)}` : first;
             }
             // The year once, unless the end is in another one.
             const newYear = (style.year ?? options.year) !== 'never' && yearOf(a.wall) !== yearOf(b.wall);
@@ -191,6 +191,10 @@ export function dates(options) {
         key(value) {
             const r = read(value);
             return r ? new Date(r.wall).toISOString().slice(0, 10) : '';
+        },
+        dateTimeKey(value) {
+            const r = read(value);
+            return r?.hasTime ? new Date(r.wall).toISOString().slice(0, 16) : '';
         },
         today: () => new Date(wallNow()).toISOString().slice(0, 10),
     };

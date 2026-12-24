@@ -53,6 +53,8 @@ export interface Dates {
   range(start: DateValue, end: DateValue, style?: RangeStyle): string;
   /** `2026-12-24`, for storing, comparing and date inputs. `''` when unreadable, whatever `fallback` says. */
   key(value: DateValue): string;
+  /** `2026-12-24T09:05`, for `<input type="datetime-local">`. `''` when unreadable or without a time, whatever `fallback` says. */
+  dateTimeKey(value: DateValue): string;
   /** Today's `key`. */
   today(): string;
 }
@@ -230,7 +232,7 @@ export function dates(options: DatesOptions): Dates {
       if (!b) return `${first}〜`;
       if (!a) return `〜${side(b, showsYear(b.wall, style))}`;
       if (dayOf(a.wall) === dayOf(b.wall)) {
-        return withTime && a.hasTime && b.hasTime && a.wall !== b.wall ? `${first}〜${writeTime(b.wall, style)}` : first;
+        return withTime && b.hasTime && (!a.hasTime || a.wall !== b.wall) ? `${first}〜${writeTime(b.wall, style)}` : first;
       }
       // The year once, unless the end is in another one.
       const newYear = (style.year ?? options.year) !== 'never' && yearOf(a.wall) !== yearOf(b.wall);
@@ -239,6 +241,10 @@ export function dates(options: DatesOptions): Dates {
     key(value) {
       const r = read(value);
       return r ? new Date(r.wall).toISOString().slice(0, 10) : '';
+    },
+    dateTimeKey(value) {
+      const r = read(value);
+      return r?.hasTime ? new Date(r.wall).toISOString().slice(0, 16) : '';
     },
     today: () => new Date(wallNow()).toISOString().slice(0, 10),
   };

@@ -85,6 +85,8 @@ test('range: the year once, one day once, open sides, ends that are not included
   assert.equal(d.range('x', '2026-12-10'), '');
   assert.equal(at(NOW, { fallback: (v: unknown) => `?${v}` }).range('2026-12-04', 'x'), '?x');
   assert.equal(d.range('2026-12-04', '2026-12-05', { time: true, endExclusive: true }), '12/4(金)');
+  assert.equal(d.range('2026-12-24', '2026-12-24T10:30', { time: true }), '12/24(木)〜10:30');
+  assert.equal(d.range('2026-12-24T09:00', '2026-12-24', { time: true }), '12/24(木) 09:00');
   const santiago = dates({ timeZone: 'America/Santiago', now: () => new Date(NOW) }); // 2026-09-06 begins at 01:00
   assert.equal(santiago.range('2026-09-05T04:00:00Z', '2026-09-06T04:00:00Z', { endExclusive: true }), '9/5(土)');
   assert.equal(d.range('2026-12-24T09:00', '2026-12-24T10:30', { time: true }), '12/24(木) 09:00〜10:30');
@@ -93,6 +95,9 @@ test('range: the year once, one day once, open sides, ends that are not included
 
 test('key and today: the calendar date in the zone', () => {
   assert.equal(d.key('2026-12-23T15:00:00Z'), '2026-12-24');
+  assert.equal(d.dateTimeKey('2026-12-23T15:05:59Z'), '2026-12-24T00:05');
+  assert.equal(d.dateTimeKey('2026-12-24T09:05'), '2026-12-24T09:05');
+  assert.equal(at(NOW, { fallback: () => '-' }).dateTimeKey('2026-12-24') + d.dateTimeKey(null), '');
   assert.equal(at('2026-12-23T15:00:00Z').today(), '2026-12-24');
   assert.equal(at('2026-12-23T14:59:59Z').today(), '2026-12-23');
 });

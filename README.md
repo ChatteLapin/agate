@@ -116,6 +116,7 @@ formatDuration(5_400_000);            // '1時間30分'
 | `daysAgo` | By the calendar: `今日` `昨日` `3日前` `2か月前` `1年前`, `明日` `3日後` ahead |
 | `range` | `12/4(金)〜12/10(木)`. `{ time: true }` adds the times; `{ endExclusive: true }` when the end is the day after the last. An empty side is open: `12/4(金)〜` |
 | `key`, `today` | `2026-12-24`, for storing, comparing and `<input type="date">` |
+| `dateTimeKey` | `2026-12-24T09:05`, for `<input type="datetime-local">` |
 
 - Style: `weekday` is `paren` (12/24(木)), `plain` (12/24 木, for narrow tables) or `none`; `year` is `auto`, `always` or `never`. Set them once in `dates()`, or for one call.
 - The time zone is always given. The machine's own zone changes nothing, so a server in UTC and a phone abroad show the same text.

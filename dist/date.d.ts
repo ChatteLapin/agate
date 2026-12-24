@@ -45,6 +45,8 @@ export interface Dates {
     range(start: DateValue, end: DateValue, style?: RangeStyle): string;
     /** `2026-12-24`, for storing, comparing and date inputs. `''` when unreadable, whatever `fallback` says. */
     key(value: DateValue): string;
+    /** `2026-12-24T09:05`, for `<input type="datetime-local">`. `''` when unreadable or without a time, whatever `fallback` says. */
+    dateTimeKey(value: DateValue): string;
     /** Today's `key`. */
     today(): string;
 }

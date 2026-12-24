@@ -2,7 +2,7 @@
 
 ## 0.5.0 (2026-12-24)
 
-- `/date`: dates and times as people write them in Japanese. `dates({ timeZone })` gives `date` (12/24(木), with the year when it is another one), `dateTime`, `time`, `brief` for lists, `ago` (3分前) and `daysAgo` (昨日), `range`, and `key` and `today` for storing and comparing. The zone is always given, a date without a time never moves a day, and an empty or unreadable value shows nothing. `formatDuration` writes a length of time (1時間30分, or 1:30).
+- `/date`: dates and times as people write them in Japanese. `dates({ timeZone })` gives `date` (12/24(木), with the year when it is another one), `dateTime`, `time`, `brief` for lists, `ago` (3分前) and `daysAgo` (昨日), `range`, and `key`, `dateTimeKey` and `today` for storing, comparing and form fields. The zone is always given, a date without a time never moves a day, and an empty or unreadable value shows nothing. `formatDuration` writes a length of time (1時間30分, or 1:30).
 
 ## 0.4.1 (2026-12-24)
 

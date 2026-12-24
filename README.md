@@ -118,7 +118,7 @@ formatDuration(5_400_000);            // '1時間30分'
 | `key`, `today` | `2026-12-24`, for storing, comparing and `<input type="date">` |
 | `dateTimeKey` | `2026-12-24T09:05`, for `<input type="datetime-local">` |
 
-- Style: `weekday` is `paren` (12/24(木)), `plain` (12/24 木, for narrow tables) or `none`; `year` is `auto`, `always` or `never`. Set them once in `dates()`, or for one call.
+- Style: `weekday` is `paren` (12/24(木)), `plain` (12/24 木, for narrow tables) or `none`; `year` is `auto` (left out when it is this year), `always`, `never`, or a number (left out when it is that year, for a page about 2025). Set them once in `dates()`, or for one call.
 - The time zone is always given. The machine's own zone changes nothing, so a server in UTC and a phone abroad show the same text.
 - `2026-12-24` and `2026-12-24T09:05` are dates on the calendar and are shown as written. Text ending in `Z` or an offset, a `Date` and milliseconds are moments and are shown in the zone.
 - Any other text (`12/24`, `Dec 24`) and dates that do not exist (`2026-02-31`) are unreadable, not guessed at. Those and empty values show nothing; give `fallback` to show something else.

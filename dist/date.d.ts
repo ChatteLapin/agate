@@ -7,8 +7,8 @@ export type DateValue = Date | number | string | null | undefined;
 export interface DateStyle {
     /** `paren`: 12/24(木). `plain`: 12/24 木, for narrow tables. `none`: 12/24. Default `paren`. */
     weekday?: 'paren' | 'plain' | 'none';
-    /** `auto` leaves the year out when it is this year. Default `auto`. */
-    year?: 'auto' | 'always' | 'never';
+    /** `auto` leaves the year out when it is this year; a number, when it is that year (a page about 2025). Default `auto`. */
+    year?: 'auto' | 'always' | 'never' | number;
 }
 export interface TimeStyle {
     /** Adds the seconds: 09:05:30. Default false. */

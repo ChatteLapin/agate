@@ -12,7 +12,7 @@ Parts that help text reach people: in which language it is shown, how it is set,
 - **`/date`** — dates and times as people write them in Japanese: 12/24(木) 09:05, 3分前, 12/4(金)〜12/10(木).
 - **`/typeset.css`** — Japanese and English text set for reading, by one mark: room between lines and letters, tight large headings, line length, line breaks and punctuation.
 
-These are made for ChatteLapin's own products. They are free to use, but support and answers to issues are not promised.
+These are made for the products that use them, and grow with them. They are free to use, but support and answers to issues are not promised.
 
 ## Install
 
@@ -192,6 +192,8 @@ Knobs, on the marked element or anywhere around it (`:root` for the whole page):
 - A browser that lacks a newer property ignores just that line.
 
 ## Development
+
+Changes are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ```bash
 npm ci

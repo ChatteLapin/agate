@@ -9,6 +9,7 @@ Parts that help text reach people: in which language it is shown, how it is set,
 - **`/vertical`** — half-width letters, digits and brackets in vertical Japanese text, set so that they read well. Nobody has to retype them in full width first.
 - **`/match`** — comparing text for search: full and half width, hiragana and katakana, case and spaces are folded, and matches come back as ranges in the original text, ready to mark.
 - **`/width`** — narrowing text for a fixed width, such as a printed label: half-width forms before cutting anything.
+- **`/date`** — dates and times as people write them in Japanese: 12/24(木) 09:05, 3分前, 12/4(金)〜12/10(木).
 - **`/typeset.css`** — Japanese and English text set for reading, by one mark: room between lines and letters, tight large headings, line length, line breaks and punctuation.
 
 These are made for ChatteLapin's own products. They are free to use, but support and answers to issues are not promised.
@@ -16,7 +17,7 @@ These are made for ChatteLapin's own products. They are free to use, but support
 ## Install
 
 ```bash
-npm install https://codeload.github.com/ChatteLapin/agate/tar.gz/refs/tags/v0.4.1
+npm install https://codeload.github.com/ChatteLapin/agate/tar.gz/refs/tags/v0.5.0
 ```
 
 ES modules with types. Not on npm.
@@ -89,6 +90,40 @@ toHalfWidth('ＡＢＣ　カタカナ・ガ'); // 'ABC ｶﾀｶﾅ･ｶﾞ'
 - NFKC goes the other way for kana, so this has its own table. Combining voicing marks are composed first.
 - A voiced kana becomes two characters (ガ → ｶﾞ): narrower, but longer. Measure width, not length.
 - For display and print only. Do not store the result in place of the original.
+
+## Dates and times
+
+```ts
+import { dates, formatDuration } from '@chattelapin/agate/date';
+
+const d = dates({ timeZone: 'Asia/Tokyo' }); // make it once and share it
+
+d.date('2026-12-24');                 // '12/24(木)', and '2027/1/5(火)' in another year
+d.dateTime('2026-12-24T00:05:00Z');   // '12/24(木) 09:05'
+d.ago(post.createdAt);                // '3分前'
+d.range('2026-12-04', '2026-12-10');  // '12/4(金)〜12/10(木)'
+d.today();                            // '2026-12-24'
+formatDuration(5_400_000);            // '1時間30分'
+```
+
+| | Shows |
+|---|---|
+| `date` | `12/24(木)`. The year when it is not this year |
+| `dateTime` | `12/24(木) 09:05`. `{ seconds: true }` adds the seconds |
+| `time` | `09:05` |
+| `brief` | For lists: the time today, otherwise the date |
+| `ago` | By the clock: `たった今` `3分前` `2時間前` `3日前`, the date from 7 days on, `3分後` ahead |
+| `daysAgo` | By the calendar: `今日` `昨日` `3日前` `2か月前` `1年前`, `明日` `3日後` ahead |
+| `range` | `12/4(金)〜12/10(木)`. `{ time: true }` adds the times; `{ endExclusive: true }` when the end is the day after the last. An empty side is open: `12/4(金)〜` |
+| `key`, `today` | `2026-12-24`, for storing, comparing and `<input type="date">` |
+
+- Style: `weekday` is `paren` (12/24(木)), `plain` (12/24 木, for narrow tables) or `none`; `year` is `auto`, `always` or `never`. Set them once in `dates()`, or for one call.
+- The time zone is always given. The machine's own zone changes nothing, so a server in UTC and a phone abroad show the same text.
+- `2026-12-24` and `2026-12-24T09:05` are dates on the calendar and are shown as written. Text ending in `Z` or an offset, a `Date` and milliseconds are moments and are shown in the zone.
+- Any other text (`12/24`, `Dec 24`) and dates that do not exist (`2026-02-31`) are unreadable, not guessed at. Those and empty values show nothing; give `fallback` to show something else.
+- Give `now` in tests, and in pages built ahead of time: "this year" and "3分前" depend on it.
+- Sort by `key` or the value, never by the text shown: `10/1` comes before `9/8`.
+- The words are Japanese. For other languages use `Intl.DateTimeFormat`.
 
 ## Typesetting
 

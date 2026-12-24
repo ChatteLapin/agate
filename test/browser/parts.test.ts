@@ -267,3 +267,22 @@ test('files: paste, but not while typing; refused while disabled, still without 
   assert.deepEqual(await state(page), { got: [['a.png']], no: [] });
   await page.close();
 });
+
+test('date: the browser writes the same text as Node, whatever its own zone and language', async () => {
+  const context = await browser.newContext({ timezoneId: 'America/Los_Angeles', locale: 'ar-EG' });
+  try {
+    const page = await context.newPage();
+    await page.route('http://parts.test/**', (route) => (new URL(route.request().url()).pathname === '/date.js'
+      ? route.fulfill({ contentType: 'text/javascript; charset=utf-8', body: readFileSync(join(DIST, 'date.js'), 'utf8') })
+      : route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html><title>t</title>' })));
+    await page.goto('http://parts.test/');
+    const seen = await page.evaluate(`import('/date.js').then(({ dates }) => {
+      const d = dates({ timeZone: 'Asia/Tokyo', now: () => new Date('2026-12-24T09:05:00+09:00') });
+      return [d.dateTime('2026-12-23T15:00:00Z'), d.dateTime('2026-12-24T09:05'), d.date('2027-01-05'), d.date('2026-02-31'),
+        d.ago('2026-12-24T08:05'), d.daysAgo('2026-12-23'), d.range('2026-12-04', '2026-12-10'), d.today()];
+    })`);
+    assert.deepEqual(seen, ['12/24(木) 00:00', '12/24(木) 09:05', '2027/1/5(火)', '', '1時間前', '昨日', '12/4(金)〜12/10(木)', '2026-12-24']);
+  } finally {
+    await context.close();
+  }
+});

@@ -10,6 +10,7 @@ Parts that help text reach people: in which language it is shown, how it is set,
 - **`/match`** — comparing text for search: full and half width, hiragana and katakana, case and spaces are folded, and matches come back as ranges in the original text, ready to mark.
 - **`/width`** — narrowing text for a fixed width, such as a printed label: half-width forms before cutting anything.
 - **`/date`** — dates and times as people write them in Japanese: 12/24(木) 09:05, 3分前, 12/4(金)〜12/10(木).
+- **`/translations`** — checking that the languages of a product match: missing keys, placeholders that differ, tags left open.
 - **`/typeset.css`** — Japanese and English text set for reading, by one mark: room between lines and letters, tight large headings, line length, line breaks and punctuation.
 
 These are made for the products that use them, and grow with them. They are free to use, but support and answers to issues are not promised.
@@ -125,6 +126,32 @@ formatDuration(5_400_000);            // '1時間30分'
 - Give `now` in tests, and in pages built ahead of time: "this year" and "3分前" depend on it.
 - Sort by `key` or the value, never by the text shown: `10/1` comes before `9/8`.
 - The words are Japanese. For other languages use `Intl.DateTimeFormat`.
+
+## Checking translations
+
+```ts
+import { checkTranslations } from '@chattelapin/agate/translations';
+
+checkTranslations({
+  ja: { save: '保存', hello: '{name}さん、こんにちは', terms: '<a>規約</a>を読む' },
+  en: { hello: 'Hello, {nmae}', terms: 'Read the <a>terms' },
+});
+// [
+//   { kind: 'missing', language: 'en', key: 'save' },
+//   { kind: 'placeholders', language: 'en', key: 'hello', comparedTo: 'ja', missing: ['name'], extra: ['nmae'] },
+//   { kind: 'markup', language: 'en', key: 'terms', tags: ['<a>'] },
+// ]
+```
+
+In a test it is one line: `assert.deepEqual(checkTranslations({ ja, en }), [])`. It returns a list and prints nothing, so a page for translators can show the same.
+
+- Load the dictionaries yourself; any format will do once it is an object. Nested and flat ones are the same (`page.title`), and there can be any number of languages.
+- Also reported: `empty`, a text left blank while another language has one. Null counts as missing.
+- Put the language you write in first: the placeholders of the others are compared to it.
+- Placeholders are read as `{name}`, `{{name}}`, `%{name}`, `${name}` and ICU messages (`{count, plural, one {# file} other {# files}}`). They are compared by name; the order and how often are free. ICU's quoting with `'` is not read: `'{name}'` counts as a placeholder. Nor is i18next's `$t(key)`.
+- Written in another way: `{ placeholders: /%\d\$s/ }`, or a function that returns the names. It takes the place of the default; to add to it, call `bracePlaceholders`. This checks that the tags match across languages too: `{ placeholders: (text) => [...bracePlaceholders(text), ...(text.match(/<\w+/g) ?? [])] }`.
+- `{ markup: false }` when the texts are never read as markup, so that `<b>` is just text. Left on, `Usage: open <file>` is reported, and rightly: a browser would not show `<file>`.
+- Some keys are right to have in one language only, such as plural forms (`file_one`). Filter the list: `.filter((p) => !(p.kind === 'missing' && p.key.endsWith('_one')))`.
 
 ## Typesetting
 

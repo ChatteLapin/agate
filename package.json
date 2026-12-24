@@ -2,7 +2,7 @@
   "name": "@chattelapin/agate",
   "version": "0.5.0",
   "private": true,
-  "description": "Text for the web: which language to show, how to set it, how to make it fit. Vertical Japanese, typesetting, comparing text for search, and Japanese dates and times. No framework.",
+  "description": "Text for the web: which language to show, how to set it, how to make it fit. Vertical Japanese, typesetting, comparing text for search, checking translations, and Japanese dates and times. No framework.",
   "license": "MIT",
   "author": "ChatteLapin",
   "repository": {
@@ -37,6 +37,10 @@
     "./date": {
       "types": "./dist/date.d.ts",
       "default": "./dist/date.js"
+    },
+    "./translations": {
+      "types": "./dist/translations.d.ts",
+      "default": "./dist/translations.js"
     },
     "./typeset.css": "./dist/typeset.css"
   },

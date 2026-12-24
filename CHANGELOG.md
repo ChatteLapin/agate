@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `/date`: `year` also takes a number: the year is left out when it is that one, for a page about a chosen year.
+- `/translations`: `checkTranslations({ ja, en })` compares the texts of a product's languages and lists the keys that are missing or empty in one of them, placeholders that differ, and tags that are not closed.
 
 ## 0.5.0 (2026-12-24)
 

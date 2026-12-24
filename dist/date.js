@@ -82,7 +82,9 @@ export function dates(options) {
     };
     const showsYear = (wall, style) => {
         const year = style.year ?? options.year ?? 'auto';
-        return year === 'always' || (year === 'auto' && yearOf(wall) !== yearOf(wallNow()));
+        if (year === 'always' || year === 'never')
+            return year === 'always';
+        return yearOf(wall) !== (typeof year === 'number' ? year : yearOf(wallNow()));
     };
     const writeTime = (wall, style) => {
         const d = new Date(wall);

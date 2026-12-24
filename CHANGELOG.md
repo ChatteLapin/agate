@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `/width`: `textWidth`, the width of text in half-width cells (Unicode 17), and `truncate`, cutting text to fit with "…" without splitting a character.
+- `/date`: `year` also takes a number: the year is left out when it is that one, for a page about a chosen year.
 
 ## 0.5.0 (2026-12-24)
 

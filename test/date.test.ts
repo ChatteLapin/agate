@@ -14,6 +14,8 @@ test('date: weekday, no leading zeros, and the year only when it is another one'
   assert.equal(d.date('2026-12-24', { year: 'always' }), '2026/12/24(木)');
   assert.equal(d.date('2027-01-05', { year: 'never', weekday: 'plain' }), '1/5 火');
   assert.equal(at(NOW, { weekday: 'none', year: 'always' }).date('2026-12-24'), '2026/12/24');
+  assert.deepEqual(['2025-12-24', '2026-12-24'].map((v) => d.date(v, { year: 2025 })), ['12/24(水)', '2026/12/24(木)']);
+  assert.equal(d.range('2025-12-28', '2026-01-05', { year: 2025 }), '12/28(日)〜2026/1/5(月)');
   // This year is the zone's, not UTC's.
   assert.equal(at('2026-12-31T15:00:00Z').date('2027-01-05'), '1/5(火)');
 });

@@ -11,8 +11,8 @@ export type DateValue = Date | number | string | null | undefined;
 export interface DateStyle {
   /** `paren`: 12/24(木). `plain`: 12/24 木, for narrow tables. `none`: 12/24. Default `paren`. */
   weekday?: 'paren' | 'plain' | 'none';
-  /** `auto` leaves the year out when it is this year. Default `auto`. */
-  year?: 'auto' | 'always' | 'never';
+  /** `auto` leaves the year out when it is this year; a number, when it is that year (a page about 2025). Default `auto`. */
+  year?: 'auto' | 'always' | 'never' | number;
 }
 
 export interface TimeStyle {
@@ -147,7 +147,8 @@ export function dates(options: DatesOptions): Dates {
   };
   const showsYear = (wall: number, style: DateStyle): boolean => {
     const year = style.year ?? options.year ?? 'auto';
-    return year === 'always' || (year === 'auto' && yearOf(wall) !== yearOf(wallNow()));
+    if (year === 'always' || year === 'never') return year === 'always';
+    return yearOf(wall) !== (typeof year === 'number' ? year : yearOf(wallNow()));
   };
   const writeTime = (wall: number, style: TimeStyle): string => {
     const d = new Date(wall);

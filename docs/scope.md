@@ -16,7 +16,7 @@ The name is an old printer's size of type (see the README). It is about the care
 | Checking that translations match | Routing and translation engines (a framework already does this) |
 | Vertical text, typesetting, ruby | How a language switch looks |
 | Room for the longest text, in every language | UI parts that are not about text |
-| Width, truncation and number formats | |
+| Width, truncation, and formats for numbers and dates | Date arithmetic, calendars and date pickers |
 
 ## What is here, and what is planned
 
@@ -30,7 +30,8 @@ The name is an old printer's size of type (see the README). It is about the care
 | Ruby | planned | Draws ruby. The markup that marks it in a dictionary differs between products, so the reader is passed in. |
 | Matching text (`/match`) | 0.4 | Makes two texts comparable for search: full and half width, hiragana and katakana, case, spaces. Finds where a query matches, as ranges in the original text, so that combined characters and half-width voiced marks do not shift them. Drawing the highlight is the caller's. No DOM. |
 | Width and truncation (`/width`) | half-width in 0.4; the rest later | Text width that counts East Asian wide characters, and cutting text to fit with "…". Making text narrower by turning Latin, digits, signs and katakana half width, for labels of a fixed width. No DOM. |
-| Number, date and money formats | later | Japanese ways of writing them. No DOM. |
+| Dates and times (`/date`) | 0.5 | Japanese ways of writing dates, times, ranges and how long ago. The caller gives the time zone and picks the style; the words are Japanese only. |
+| Number and money formats | later | Japanese ways of writing them. No DOM. |
 | Term check | later | Takes a glossary from the caller and reports words translated in more than one way. agate holds no glossary. |
 
 The order follows what products need now. A part is built when a product needs it, but the test for keeping it is the same as for anything here: would we keep it even if nobody used it for a while?

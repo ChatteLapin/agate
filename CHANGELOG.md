@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 (2026-12-25)
 
 - Every part also comes as CommonJS: `require` works, and TypeScript finds the types from a CommonJS project (`moduleResolution` `node10` or `node16`).
 

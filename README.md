@@ -10,6 +10,7 @@ Parts that help text reach people: in which language it is shown, how it is set,
 - **`/match`** — comparing text for search: full and half width, hiragana and katakana, case and spaces are folded, and matches come back as ranges in the original text, ready to mark.
 - **`/width`** — narrowing text for a fixed width, such as a printed label: half-width forms before cutting anything.
 - **`/date`** — dates and times as people write them in Japanese: 12/24(木) 09:05, 3分前, 12/4(金)〜12/10(木).
+- **`/room`** — a label or heading as large as its longest version, so nothing jumps when the language or the state changes.
 - **`/typeset.css`** — Japanese and English text set for reading, by one mark: room between lines and letters, tight large headings, line length, line breaks and punctuation.
 
 These are made for the products that use them, and grow with them. They are free to use, but support and answers to issues are not promised.
@@ -125,6 +126,37 @@ formatDuration(5_400_000);            // '1時間30分'
 - Give `now` in tests, and in pages built ahead of time: "this year" and "3分前" depend on it.
 - Sort by `key` or the value, never by the text shown: `10/1` comes before `9/8`.
 - The words are Japanese. For other languages use `Intl.DateTimeFormat`.
+
+## Room for every language
+
+"Save" becomes "保存中…" and the buttons beside it move. This keeps the place as large as the longest text it can show, in width and in lines.
+
+```ts
+import { roomCss, roomHtml } from '@chattelapin/agate/room';
+
+const texts = { en: ['Save', 'Saving…'], ja: ['保存', '保存中…'] }; // or a plain list
+const page = `<style>${roomCss}</style><button>${roomHtml('保存', texts, { lang: 'ja' })}</button>`;
+
+// Later: change the first element inside, and nothing moves. When the language changes, change its `lang` too.
+button.querySelector('.agate-room > :first-child').textContent = '保存中…';
+```
+
+In React, build the same elements:
+
+```tsx
+<span className="agate-room">
+  <span lang={language}>{label}</span>
+  {roomTexts(texts).map(({ text, lang }) => <span key={`${lang} ${text}`} lang={lang ?? undefined} data-agate-room={text} aria-hidden="true" />)}
+</span>
+```
+
+- Nothing is measured. The browser lays every version out in the same cell, each in the font of its language, so it is right on the first paint and stays right when a web font arrives or the column gets narrower.
+- Only the shown text is on the page. `textContent`, searching, copying and screen readers do not meet the others. In the middle of a sentence, copying puts a line break before and after it, so it is best for buttons, tabs and headings.
+- Padding or a margin that you give to every `span` inside a button counts twice. `text-overflow: ellipsis` around it does not reach the text: put it on the first element inside, with `overflow: hidden`.
+- `roomHtml` takes plain text and returns escaped HTML. Do not escape the text first.
+- For a text with a number in it, give the longest it gets: `'999 files'`.
+- It costs room: a short text sits in a long one's place. For a switch of language that reloads the page, one language's own states are enough: `texts.ja`.
+- The size is that of the texts given. One that is not among them can still be larger.
 
 ## Typesetting
 

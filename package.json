@@ -38,6 +38,10 @@
       "types": "./dist/date.d.ts",
       "default": "./dist/date.js"
     },
+    "./room": {
+      "types": "./dist/room.d.ts",
+      "default": "./dist/room.js"
+    },
     "./typeset.css": "./dist/typeset.css"
   },
   "files": [

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `/date`: `year` also takes a number: the year is left out when it is that one, for a page about a chosen year.
+- `/room`: `roomHtml` keeps a label or a heading as large as its longest version, in any language or state, so nothing jumps when it changes. Styles only: nothing is measured, and only the shown text is on the page for searching, copying and reading aloud.
 
 ## 0.5.0 (2026-12-24)
 

@@ -24,14 +24,14 @@ The name is an old printer's size of type (see the README). It is about the care
 |---|---|---|
 | `/vertical` | 0.2 | Half-width letters, digits and brackets in vertical Japanese text |
 | `/typeset.css` | 0.3 | CSS for blocks of Japanese and English text: tracking, leading, line length, line-break rules, punctuation. It works with `/vertical`, which marks runs inside a line. |
-| Translation check (`/translations`) | next | Takes one plain object per language and reports keys that are missing or empty in one of them, placeholders that differ, and markup that is not closed. It does not depend on the file format or the library, so it can run in tests and on an admin page alike. |
-| Language choice (`/language`) | next | Picks the language in order: a choice the person saved, then the browser, then a default. It can suggest a language without moving the person there. It keeps `<html lang>` in step, so `:lang()` rules and screen readers follow. |
-| Room for every language (`/room`) | next | Keeps a label or heading as large as its longest version, in any language, so nothing jumps when the language or the state changes. |
-| Ruby (`/ruby`) | next | Draws ruby. The markup that marks it in a dictionary differs between products, so the reader is passed in. |
+| Translation check (`/translations`) | 0.6 | Takes one plain object per language and reports keys that are missing or empty in one of them, placeholders that differ, and markup that is not closed. It does not depend on the file format or the library, so it can run in tests and on an admin page alike. |
+| Language choice (`/language`) | 0.6 | Picks the language in order: a choice the person saved, then the browser, then a default. It can suggest a language without moving the person there. It keeps `<html lang>` in step, so `:lang()` rules and screen readers follow. |
+| Room for every language (`/room`) | 0.6 | Keeps a label or heading as large as its longest version, in any language, so nothing jumps when the language or the state changes. |
+| Ruby (`/ruby`) | 0.6 | Draws ruby. The markup that marks it in a dictionary differs between products, so the reader is passed in. |
 | Matching text (`/match`) | 0.4 | Makes two texts comparable for search: full and half width, hiragana and katakana, case, spaces. Finds where a query matches, as ranges in the original text, so that combined characters and half-width voiced marks do not shift them. Drawing the highlight is the caller's. No DOM. |
-| Width and truncation (`/width`) | half-width in 0.4; width and truncation next | Text width that counts East Asian wide characters, and cutting text to fit with "…". Making text narrower by turning Latin, digits, signs and katakana half width, for labels of a fixed width. No DOM. |
+| Width and truncation (`/width`) | half-width in 0.4, width and truncation in 0.6 | Text width that counts East Asian wide characters, and cutting text to fit with "…". Making text narrower by turning Latin, digits, signs and katakana half width, for labels of a fixed width. No DOM. |
 | Dates and times (`/date`) | 0.5 | Japanese ways of writing dates, times, ranges and how long ago. The caller gives the time zone and picks the style; the words are Japanese only. |
-| Numbers and money (`/number`) | next | Japanese ways of writing numbers, money, percentages and large amounts by 万 and 億. The caller picks the style; the words are Japanese only. No DOM. |
+| Numbers and money (`/number`) | 0.6 | Japanese ways of writing numbers, money, percentages and large amounts by 万 and 億. The caller picks the style; the words are Japanese only. No DOM. |
 | Term check | later | Takes a glossary from the caller and reports words translated in more than one way. agate holds no glossary. |
 
 The order follows what products need now. A part is built when a product needs it, but the test for keeping it is the same as for anything here: would we keep it even if nobody used it for a while?

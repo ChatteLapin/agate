@@ -42,6 +42,7 @@ test('textWidth: half-width kana, each voicing mark in a cell of its own', () =>
   assert.equal(textWidth('ｶﾞｲﾄﾞ'), 5);
   assert.equal(textWidth('ﾞ'), 1);
   assert.equal(textWidth('カ\u3099'), 2);
+  assert.equal(textWidth('\u0E01\u0E33'), 2); // Thai: the vowel stands beside the letter
 });
 
 test('textWidth: marks, controls and joiners take no room', () => {

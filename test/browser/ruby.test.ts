@@ -38,11 +38,18 @@ test('the reading is small, over its text, and beside it in vertical text', asyn
   assert.ok(vertical.beside > 5, `to the right of the text: ${vertical.beside}`);
 });
 
-test('lines do not get further apart when there is room for the reading between them', async () => {
-  const page = await open(`<p>${rubyHtml(TEXT, BRACES)}<br>二行目</p><p>${rubyText(TEXT, BRACES)}<br>二行目</p>`);
-  const [ruby, plain] = await page.locator('p').evaluateAll((all) => all.map((p) => p.getBoundingClientRect().height));
-  assert.equal(ruby, plain);
-  await page.close();
+test('where there is room, lines with ruby are as tall as the others, in any font, flat and vertical', async () => {
+  for (const font of ['sans-serif', 'serif', '"Noto Sans CJK JP"', 'IPAexGothic']) {
+    for (const mode of ['horizontal-tb', 'vertical-rl']) {
+      const lines = (text: string) => `<p>${text}<br>二行目</p><p>一行目<br>${text}<br>三行目</p>`;
+      const page = await open(lines(rubyHtml(TEXT, BRACES)) + lines(rubyText(TEXT, BRACES)), `p{font-family:${font};line-height:1.8;writing-mode:${mode}}`);
+      const sizes = await page.locator('p').evaluateAll((all, flat) => all.map((p) => p.getBoundingClientRect()[flat ? 'height' : 'width']), mode === 'horizontal-tb');
+      const added = [sizes[0]! - sizes[2]!, sizes[1]! - sizes[3]!];
+      // Nothing is above a first line to give it room, and Safari adds a little there.
+      assert.ok(Math.abs(added[0]!) <= 4 && Math.abs(added[1]!) <= 0.6, `${font} ${mode}: ${added}`);
+      await page.close();
+    }
+  }
 });
 
 test('the reading takes neither the tracking nor the leading of the text', async () => {

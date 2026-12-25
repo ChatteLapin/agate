@@ -44,8 +44,13 @@ export function rubyText(text: string, markup: RubyMarkup): string {
   return rubyRuns(text, markup).map((run) => run.text).join('');
 }
 
-/** Styles for `rubyHtml`: copying leaves the readings out, and they take neither the tracking nor the leading of the text. */
-export const rubyCss = '.agate-ruby>rt{-webkit-user-select:none;user-select:none;letter-spacing:0;line-height:1}';
+/**
+ * Styles for `rubyHtml`: copying leaves the readings out, they take neither the tracking nor the leading of the text, and
+ * where there is room between the lines (a `line-height` of about 1.8) they do not push them apart.
+ */
+// The negative margin takes off what browsers add above a reading (Safari the most), without moving it. Any more, and
+// tight lines no longer grow: the readings then run into the line above.
+export const rubyCss = '.agate-ruby>rt{-webkit-user-select:none;user-select:none;letter-spacing:0;line-height:1;margin-block-start:-.8em}';
 
 const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
 const escape = (text: string) => text.replace(/[&<>"]/g, (c) => ESCAPES[c]!);

@@ -94,8 +94,9 @@ function graphemeWidth(grapheme, wideAmbiguous) {
     let width = 0;
     for (const c of grapheme) {
         const code = c.codePointAt(0);
-        if (code === 0xff9e || code === 0xff9f)
-            width += 1; // a half-width voicing mark has a cell of its own
+        // A cell of its own, though it belongs to the character before: a half-width voicing mark, and the vowel am in Thai and Lao.
+        if (code === 0xff9e || code === 0xff9f || code === 0x0e33 || code === 0x0eb3)
+            width += 1;
         else if (width === 0 && !NO_WIDTH.test(c)) {
             const isWide = inRanges((wide ??= parseRanges(WIDE)), code)
                 || (wideAmbiguous && inRanges((ambiguous ??= parseRanges(AMBIGUOUS)), code));

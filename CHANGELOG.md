@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 (2026-12-25)
 
 - `/width`: `textWidth`, the width of text in half-width cells (Unicode 17), and `truncate`, cutting text to fit with "…" without splitting a character.
 - `/number`: numbers and money as people write them in Japanese. `numbers()` gives `number` (1,234.5), `money` (¥1,234, 1,234円, €3,470.00), `percent` (12.3%), `large` and `largeMoney` (2億2700万, 2.3億), whole or in pieces. Decimal text from a database is read as it is and keeps every digit.
@@ -9,6 +9,7 @@
 - `/language`: which language to show. `chooseLanguage` takes a saved choice, then the browser, then a default, and can suggest a language without moving the person there. `matchLanguage` and `parseAcceptLanguage` do the same work on a server. `createLanguage` keeps the choice and `<html lang>` in step, in every tab.
 - `/room`: `roomHtml` keeps a label or a heading as large as its longest version, in any language or state, so nothing jumps when it changes. Styles only: nothing is measured, and only the shown text is on the page for searching, copying and reading aloud.
 - `/ruby`: `rubyHtml` draws readings over the characters they belong to, for a whole word or for each character. How they are marked in the text is given by the caller. `rubyText` gives the text without them, and copying leaves them out.
+- `/match`: a long text with many spaces no longer takes seconds (250,000 characters: 8 s before, a fraction of a second now). The results are the same.
 
 ## 0.5.0 (2026-12-24)
 

@@ -8,9 +8,9 @@
 export const roomCss = 
 // Never wider than its place, so that a short text in the middle or at the end does not go out of sight with a long one.
 // Class names twice: ordinary rules like `.button span { display: block }` and `[aria-hidden] { display: none }` must not win.
-'.agate-room.agate-room{display:inline-grid;grid-template-columns:minmax(auto,100%);align-items:baseline;max-inline-size:100%}' +
+'.agate-room.agate-room:not([hidden]){display:inline-grid;grid-template-columns:minmax(auto,100%);align-items:baseline;max-inline-size:100%}' +
     // Lines under and through the text stop at a grid, and an indent would count twice.
-    '.agate-room,.agate-room>*{text-decoration:inherit}.agate-room.agate-room>*{display:block;grid-area:1/1;text-indent:0}' +
+    '.agate-room,.agate-room>*{text-decoration:inherit}.agate-room.agate-room>:not([hidden]){display:block;grid-area:1/1;text-indent:0}' +
     '.agate-room.agate-room>[data-agate-room]{visibility:hidden}.agate-room>[data-agate-room]::before{content:attr(data-agate-room)}';
 /** Each text once per language, for building the elements yourself. Empty ones take no room and are left out. */
 export function roomTexts(texts) {

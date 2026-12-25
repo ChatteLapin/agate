@@ -12,8 +12,11 @@ export type RubyMarkup = RegExp | ((text: string) => Iterable<RubyRun>);
 export declare function rubyRuns(text: string, markup: RubyMarkup): RubyRun[];
 /** The text without marks and readings: for a page title, an `alt`, searching, or measuring the width. */
 export declare function rubyText(text: string, markup: RubyMarkup): string;
-/** Styles for `rubyHtml`: copying leaves the readings out, and they take neither the tracking nor the leading of the text. */
-export declare const rubyCss = ".agate-ruby>rt{-webkit-user-select:none;user-select:none;letter-spacing:0;line-height:1}";
+/**
+ * Styles for `rubyHtml`: copying leaves the readings out, they take neither the tracking nor the leading of the text, and
+ * where there is room between the lines (a `line-height` of about 1.8) they do not push them apart.
+ */
+export declare const rubyCss = ".agate-ruby>rt{-webkit-user-select:none;user-select:none;letter-spacing:0;line-height:1;margin-block-start:-.8em}";
 export interface RubyHtmlOptions {
     /**
      * Turns the text itself, not the readings, into HTML; `verticalHtml` for vertical text. Has to escape. Default: escapes.

@@ -42,20 +42,23 @@ function foldWithMap(text: string): Folded {
   const from: number[] = [];
   const to: number[] = [];
   let at = 0;
+  let afterSpace = false; // asking `out` itself would copy it each time, and long texts would take minutes
   for (const c of graphemes(text)) {
     const start = at;
     at += c.length;
     const f = foldCluster(c);
     if (SPACE.test(f)) {
-      if (out.endsWith(' ')) to[to.length - 1] = at;
+      if (afterSpace) to[to.length - 1] = at;
       else {
         out += ' ';
         from.push(start);
         to.push(at);
       }
+      afterSpace = true;
       continue;
     }
     out += f;
+    if (f !== '') afterSpace = f.endsWith(' ');
     for (let i = 0; i < f.length; i += 1) {
       from.push(start);
       to.push(at);

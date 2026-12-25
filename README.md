@@ -22,7 +22,7 @@ These are made for the products that use them, and grow with them. They are free
 ## Install
 
 ```bash
-npm install https://codeload.github.com/ChatteLapin/agate/tar.gz/refs/tags/v0.5.0
+npm install https://codeload.github.com/ChatteLapin/agate/tar.gz/refs/tags/v0.6.0
 ```
 
 ES modules with types. Not on npm.
@@ -302,7 +302,7 @@ const perCharacter = (text: string) => rubyRuns(text, /\{([^{}|]+)\|([^{}]+)\}/)
 - In vertical text, `rubyHtml(text, marks, { html: verticalHtml })` sets the letters and digits as well. It sees the text in the pieces that ruby cuts it into, so a half-width bracket right beside ruby gets no room: use full-width ones there. Give a number one reading, not one for each digit.
 - A reading of a whole word keeps the word on one line. For a long one, give each character its own.
 - Copying gives the text without the readings. To have them copied too, leave `rubyCss` out.
-- Lines stay evenly apart from a `line-height` of about 1.7. Below that a line with ruby is a little taller than the others.
+- Lines stay evenly apart from a `line-height` of about 1.8. Below that, a line with ruby is a little taller than the others, so that readings keep clear of the line above. In Safari the first line of a block can be a few pixels taller.
 - Screen readers differ: some read both the text and the reading.
 
 ## Typesetting

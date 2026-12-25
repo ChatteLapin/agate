@@ -133,8 +133,13 @@ test('edges: carrying, signs in text, very large and very long numbers', () => {
   assert.equal(n.large(-99_999_999, { units: 1 }), '-1億');
   assert.equal(n.number('-0.00'), '0');
   assert.equal(n.number('+1.5E2'), '150');
+  assert.equal(n.number('.5'), '0.5');
+  assert.equal(n.number('-.050'), '-0.05');
   assert.equal(n.large(1e24), '100000000京');
   assert.equal(n.number('1'.repeat(200_001), { digits: 0 }), '1'.repeat(3) + ',111'.repeat(66_666));
+  const started = performance.now();
+  assert.equal(n.number(`0.${'0'.repeat(200_000)}10`), `0.${'0'.repeat(200_000)}1`);
+  assert.ok(performance.now() - started < 2_000);
 });
 
 test('large: styles together', () => {
@@ -142,6 +147,8 @@ test('large: styles together', () => {
   assert.equal(n.large(1_234_567, { units: 1, plus: true }), '+123.5万');
   // Below 1万 it is money as usual.
   assert.equal(n.largeMoney(850.5, { currency: 'USD' }), n.money(850.5, { currency: 'USD' }));
+  assert.equal(n.largeMoney(1234), '¥1,234');
+  assert.equal(n.largeMoney(1234, { group: false }), '¥1234');
   assert.equal(n.largeMoney(850.5, { currency: 'USD', fixed: false }), '$850.5');
   assert.equal(n.largeMoney(9_999.999, { currency: 'USD' }), '$1万');
   // A wrong setting is told at once, also while there is no value yet.

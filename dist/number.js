@@ -1,6 +1,6 @@
 // Numbers and money as people write them in Japanese. No DOM needed.
 // Rounding works on the decimal digits as written, so 1.005 to two digits is 1.01, and long numbers from a database keep every digit.
-const DECIMAL = /^([+-]?)(\d+)(?:\.(\d*))?(?:e([+-]?\d{1,3}))?$/i;
+const DECIMAL = /^([+-]?)(?=\.?\d)(\d*)(?:\.(\d*))?(?:e([+-]?\d{1,3}))?$/i; // also `.5`, as some databases write it
 const UNITS = ['', '万', '億', '兆', '京'];
 const SYMBOLS = { JPY: '¥', USD: '$', EUR: '€', GBP: '£' };
 const isEmpty = (value) => value === null || value === undefined || (typeof value === 'string' && value.trim() === '');
@@ -29,7 +29,10 @@ function round(d, places) {
 function write(d, min, group) {
     const all = d.digits.toString().padStart(d.scale + 1, '0');
     const whole = all.slice(0, all.length - d.scale);
-    const fraction = all.slice(all.length - d.scale).replace(/0+$/, '').padEnd(min, '0');
+    let end = all.length; // not /0+$/, whose time grows with the square of the length
+    while (end > whole.length && all[end - 1] === '0')
+        end--;
+    const fraction = all.slice(whole.length, end).padEnd(min, '0');
     return (group ? commas(whole) : whole) + (fraction && `.${fraction}`);
 }
 /** Without a lookahead, whose time grows with the square of the length. */
@@ -68,16 +71,16 @@ export function numbers(options = {}) {
         const r = digits === undefined ? d : round(d, digits);
         return { d: r, body: [{ type: 'number', text: write(r, min, style.group ?? true) }] };
     };
-    const large = (d, style, smallDigits) => {
+    const large = (d, style, smallDigits, smallGroup) => {
         const units = style.units ?? 2;
         const digits = style.digits ?? (units === 1 ? 1 : 0);
-        const group = style.group ?? false;
         const topOf = (x) => Math.min(Math.floor(((x.digits / pow(x.scale)).toString().length - 1) / 4), UNITS.length - 1);
         const lowest = Math.max(topOf(d) - units + 1, 0);
         const places = lowest === 0 && topOf(d) === 0 ? (style.digits ?? smallDigits) : digits;
         // Rounding first, then splitting: 99,999,999 becomes 1億 and never 10000万.
         const r = round(d, places - 4 * lowest);
         const top = topOf(r);
+        const group = style.group ?? (smallGroup && top === 0);
         const body = [];
         let rest = r;
         for (let u = top; u >= Math.max(top - units + 1, 0); u--) {
@@ -103,7 +106,7 @@ export function numbers(options = {}) {
         const d = read(value);
         if (!d)
             return [];
-        const { d: r, body } = large(d, style, 0);
+        const { d: r, body } = large(d, style, 0, false);
         return [...sign(r, style), ...body];
     };
     const largeMoneyParts = (value, style = {}) => {
@@ -113,7 +116,7 @@ export function numbers(options = {}) {
         const d = read(value);
         if (!d)
             return [];
-        const { d: r, body } = large(d, style, smallDigits);
+        const { d: r, body } = large(d, style, smallDigits, true);
         return [...sign(r, style), ...around(currency, yenOf(style), body)];
     };
     return {

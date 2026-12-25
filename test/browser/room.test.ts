@@ -82,6 +82,13 @@ test('only the shown text is on the page: for reading, finding and copying', asy
   await page.close();
 });
 
+test('hidden still hides', async () => {
+  const page = await open(`<p>${roomHtml('Save', LABEL)}</p>`);
+  await page.locator('.agate-room').evaluate((el: HTMLElement) => { el.hidden = true; });
+  assert.equal(await page.locator('.agate-room').isVisible(), false);
+  await page.close();
+});
+
 test('vertical text keeps its length', async () => {
   const texts: RoomTexts = ['保存', '保存しています'];
   const page = await open(texts.map((text) => `<a>${roomHtml(text, texts)}</a>`).join(''), 'a{display:inline-block;writing-mode:vertical-rl}');

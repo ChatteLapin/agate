@@ -34,6 +34,7 @@ export interface TranslationCheckOptions {
      * How placeholders are written, when it is not with braces: a pattern (its first group is the name, or the whole match
      * without one), or a function that returns the names in a text. It takes the place of the default. `false` skips the check.
      * Default: `{name}`, `{{name}}`, `%{name}`, `${name}` and ICU messages (`{count, plural, other {# files}}`).
+     * With an ICU library pass `icuPlaceholders`, which also knows that a name in quotes (`'{name}'`) is not filled in.
      */
     placeholders?: RegExp | ((text: string) => Iterable<string>) | false;
     /** Looks for tags that are not closed. Turn it off when the texts are shown as plain text. Default true. */
@@ -42,8 +43,14 @@ export interface TranslationCheckOptions {
 /**
  * The names in braces, as `checkTranslations` reads them by default; for adding to them in a reader of your own.
  * In an ICU choice the branches are texts of their own: in `one {item}`, `item` is not a name.
+ * Quotes mean nothing here: `'{name}'` has a name. For ICU messages see `icuPlaceholders`.
  */
 export declare function bracePlaceholders(text: string): Set<string>;
+/**
+ * The same for libraries that show ICU messages (FormatJS, Lingui, next-intl …), where a quote before a brace turns the
+ * brace into plain text: `'{name}'` is shown as {name}, never as the value. Pass it as `placeholders`.
+ */
+export declare function icuPlaceholders(text: string): Set<string>;
 /**
  * Compares the texts of every language and returns what does not match, by key and then by language; `[]` when all is well.
  * `languages` holds one object per language: `{ ja, en }`. The first language that has a text for a key is the one the

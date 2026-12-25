@@ -2,23 +2,37 @@
 // the caller loads its own, whatever the format, and passes plain objects.
 // `{{- name}}` is i18next's way of saying that the value is not escaped.
 const NAME = /\s*(?:-\s*)?([\p{L}\p{N}_$][\p{L}\p{N}_$.-]*)\s*([,}])/uy;
-const CHOICE = /\s*(?:plural|select|selectordinal)\s*,/y;
-/**
- * The names in braces, as `checkTranslations` reads them by default; for adding to them in a reader of your own.
- * In an ICU choice the branches are texts of their own: in `one {item}`, `item` is not a name.
- */
-export function bracePlaceholders(text) {
+const CHOICE = /\s*(plural|select|selectordinal)\s*,/y;
+/** Where the quoted part that starts at `at` ends: its last quote, or the end of the text when it is never closed. */
+function quoteEnd(text, at) {
+    for (let i = at + 1; i < text.length; i++) {
+        if (text[i] !== "'")
+            continue;
+        if (text[i + 1] !== "'")
+            return i;
+        i++;
+    }
+    return text.length;
+}
+function namesInBraces(text, quotes) {
     const names = new Set();
-    // What each open brace holds: a text, the branches of a choice, or a format such as `{day, date, short}`.
     const open = [];
     for (let i = 0; i < text.length; i++) {
+        const inside = open.at(-1) ?? 'text';
+        if (quotes && text[i] === "'") {
+            const next = text[i + 1];
+            if (next === "'")
+                i++;
+            else if (next === '{' || next === '}' || inside === 'format' || (next === '#' && inside === 'pluralText'))
+                i = quoteEnd(text, i);
+            continue;
+        }
         if (text[i] === '}')
             open.pop();
         if (text[i] !== '{')
             continue;
-        const inside = open.at(-1) ?? 'text';
-        if (inside !== 'text') {
-            open.push(inside === 'choice' ? 'text' : 'format');
+        if (inside !== 'text' && inside !== 'pluralText') {
+            open.push(inside === 'choice' ? 'text' : inside === 'plural' ? 'pluralText' : 'format');
             continue;
         }
         NAME.lastIndex = i + 1;
@@ -32,9 +46,25 @@ export function bracePlaceholders(text) {
         if (name[2] === '}')
             continue;
         CHOICE.lastIndex = NAME.lastIndex;
-        open.push(CHOICE.test(text) ? 'choice' : 'format');
+        const choice = CHOICE.exec(text)?.[1];
+        open.push(choice === undefined ? 'format' : choice === 'select' ? 'choice' : 'plural');
     }
     return names;
+}
+/**
+ * The names in braces, as `checkTranslations` reads them by default; for adding to them in a reader of your own.
+ * In an ICU choice the branches are texts of their own: in `one {item}`, `item` is not a name.
+ * Quotes mean nothing here: `'{name}'` has a name. For ICU messages see `icuPlaceholders`.
+ */
+export function bracePlaceholders(text) {
+    return namesInBraces(text, false);
+}
+/**
+ * The same for libraries that show ICU messages (FormatJS, Lingui, next-intl …), where a quote before a brace turns the
+ * brace into plain text: `'{name}'` is shown as {name}, never as the value. Pass it as `placeholders`.
+ */
+export function icuPlaceholders(text) {
+    return namesInBraces(text, true);
 }
 function placeholderReader(option) {
     if (option === false)

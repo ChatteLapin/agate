@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { bracePlaceholders, checkTranslations, type TranslationCheckOptions } from '../src/translations.js';
+import { bracePlaceholders, checkTranslations, icuPlaceholders, type TranslationCheckOptions } from '../src/translations.js';
 
 /** The problems of one text and its translation, without the parts that are always the same. */
 const pair = (ja: string, en: string, options?: TranslationCheckOptions) =>
@@ -110,9 +110,31 @@ test('values that are not text only have to be there', () => {
   assert.deepEqual(checkTranslations({ ja: loop, en: loop }), []);
 });
 
+test('quotes hide a name from ICU, and only there', () => {
+  const names = (text: string) => [...icuPlaceholders(text)].join(' ');
+  assert.equal(names("Delete '{title}'?"), '');
+  assert.equal(names("Delete ''{title}''?"), 'title'); // two quotes are one quote as text
+  assert.equal(names("'{'{title}'}'"), 'title');
+  assert.equal(names("It's {a} and that's {b}"), 'a b'); // a quote not before a brace is an apostrophe
+  assert.equal(names("'{a} it''s {b}' {c}"), 'c');
+  assert.equal(names("'{a} and {b}"), ''); // never closed: to the end
+  assert.equal(names("{n, plural, one {'{x}' {y}} other {'#{z}' {w}}} {v}"), 'n y w v');
+  assert.equal(names("{k, select, a {'#{z}'} other {}}"), 'k z'); // # is only special in a plural
+  assert.equal(names("{n, plural, other {{k, select, other {'#{z}'}}}}"), 'n k z');
+  assert.equal(names("{day, date, d '}' MMM} {b}"), 'day b');
+  assert.equal([...bracePlaceholders("Delete '{title}'?")].join(' '), 'title');
+
+  const texts = { ja: { ask: '「{title}」を削除しますか？' }, en: { ask: "Delete '{title}'?" } };
+  assert.deepEqual(checkTranslations(texts), []);
+  assert.deepEqual(checkTranslations(texts, { placeholders: icuPlaceholders }), [
+    { kind: 'placeholders', language: 'en', key: 'ask', comparedTo: 'ja', missing: ['title'], extra: [] },
+  ]);
+});
+
 test('long texts take no longer than their length', () => {
   const n = 50_000;
   const started = performance.now();
   for (const text of ['{', '{a, ', '{a,plural,', '<a ', '<a "', `<a '"`, '<b>', '</b>', '<b></i>', '{ '.repeat(3)]) pair(text.repeat(n), '');
+  for (const text of ["'", "'{", "'{'", "{a,b,'"]) icuPlaceholders(text.repeat(n));
   assert.ok(performance.now() - started < 5_000);
 });

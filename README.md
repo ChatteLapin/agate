@@ -14,6 +14,7 @@ Parts that help text reach people: in which language it is shown, how it is set,
 - **`/translations`** — checking that the languages of a product match: missing keys, placeholders that differ, tags left open.
 - **`/language`** — which language to show: a saved choice, then the browser, then a default, with `<html lang>` kept in step.
 - **`/room`** — a label or heading as large as its longest version, so nothing jumps when the language or the state changes.
+- **`/ruby`** — readings over the characters they belong to, however your texts mark them.
 - **`/typeset.css`** — Japanese and English text set for reading, by one mark: room between lines and letters, tight large headings, line length, line breaks and punctuation.
 
 These are made for the products that use them, and grow with them. They are free to use, but support and answers to issues are not promised.
@@ -270,6 +271,39 @@ In React, build the same elements:
 - For a text with a number in it, give the longest it gets: `'999 files'`.
 - It costs room: a short text sits in a long one's place. For a switch of language that reloads the page, one language's own states are enough: `texts.ja`.
 - The size is that of the texts given. One that is not among them can still be larger.
+
+## Ruby
+
+```ts
+import { rubyCss, rubyHtml, rubyText } from '@chattelapin/agate/ruby';
+
+const marks = /\{([^{}|]+)\|([^{}]+)\}/; // {活字|かつじ}
+
+const page = `<style>${rubyCss}</style><p>${rubyHtml('{活字|かつじ}を{組|く}む', marks)}</p>`;
+rubyText('{活字|かつじ}を{組|く}む', marks); // '活字を組む', for a title, an alt or a search
+```
+
+There is no default for the marks, since every product has its own. Give a pattern: the first group that matched is the text, the second the reading. With more than one way of marking, separate them with `|`:
+
+```ts
+/｜([^《》]+)《([^《》]+)》|((?:[\p{Script=Han}々〆ヶ]\p{Variation_Selector}*)+)《([^《》]+)》/u // ｜お茶《おちゃ》 and 活字《かつじ》
+```
+
+A function that returns runs, `[{ text, ruby }]`, does what a pattern cannot. With a list as `ruby`, each character gets its own reading and a line can break between them:
+
+```ts
+import { rubyRuns } from '@chattelapin/agate/ruby';
+
+const perCharacter = (text: string) => rubyRuns(text, /\{([^{}|]+)\|([^{}]+)\}/)
+  .map((run) => (typeof run.ruby === 'string' && run.ruby.includes('|') ? { ...run, ruby: run.ruby.split('|') } : run)); // {活字|かつ|じ}
+```
+
+- `rubyHtml` takes plain text and returns escaped HTML. Do not escape the text first.
+- In vertical text, `rubyHtml(text, marks, { html: verticalHtml })` sets the letters and digits as well. It sees the text in the pieces that ruby cuts it into, so a half-width bracket right beside ruby gets no room: use full-width ones there. Give a number one reading, not one for each digit.
+- A reading of a whole word keeps the word on one line. For a long one, give each character its own.
+- Copying gives the text without the readings. To have them copied too, leave `rubyCss` out.
+- Lines stay evenly apart from a `line-height` of about 1.7. Below that a line with ruby is a little taller than the others.
+- Screen readers differ: some read both the text and the reading.
 
 ## Typesetting
 

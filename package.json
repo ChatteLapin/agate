@@ -54,6 +54,10 @@
       "types": "./dist/room.d.ts",
       "default": "./dist/room.js"
     },
+    "./ruby": {
+      "types": "./dist/ruby.d.ts",
+      "default": "./dist/ruby.js"
+    },
     "./typeset.css": "./dist/typeset.css"
   },
   "files": [

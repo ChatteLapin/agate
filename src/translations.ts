@@ -1,0 +1,172 @@
+// Checking that the translations of a product match each other. No DOM needed, and no dictionary file is read:
+// the caller loads its own, whatever the format, and passes plain objects.
+
+/** The texts of one language: a flat or nested object. Arrays count too, by position. */
+export type Translations = object;
+
+export type TranslationProblem =
+  /** Another language has this key; this one does not. */
+  | { kind: 'missing'; language: string; key: string }
+  /** The key is there with nothing in it, while another language has a text. */
+  | { kind: 'empty'; language: string; key: string }
+  /** The placeholders are not those of `comparedTo`: some are left out (`missing`), some are not known there (`extra`). */
+  | { kind: 'placeholders'; language: string; key: string; comparedTo: string; missing: string[]; extra: string[] }
+  /** Tags without a partner, as `<b>` (never closed) or `</b>` (never opened). */
+  | { kind: 'markup'; language: string; key: string; tags: string[] };
+
+export interface TranslationCheckOptions {
+  /**
+   * How placeholders are written, when it is not with braces: a pattern (its first group is the name, or the whole match
+   * without one), or a function that returns the names in a text. It takes the place of the default. `false` skips the check.
+   * Default: `{name}`, `{{name}}`, `%{name}`, `${name}` and ICU messages (`{count, plural, other {# files}}`).
+   */
+  placeholders?: RegExp | ((text: string) => Iterable<string>) | false;
+  /** Looks for tags that are not closed. Turn it off when the texts are shown as plain text. Default true. */
+  markup?: boolean;
+}
+
+// `{{- name}}` is i18next's way of saying that the value is not escaped.
+const NAME = /\s*(?:-\s*)?([\p{L}\p{N}_$][\p{L}\p{N}_$.-]*)\s*([,}])/uy;
+const CHOICE = /\s*(?:plural|select|selectordinal)\s*,/y;
+
+/**
+ * The names in braces, as `checkTranslations` reads them by default; for adding to them in a reader of your own.
+ * In an ICU choice the branches are texts of their own: in `one {item}`, `item` is not a name.
+ */
+export function bracePlaceholders(text: string): Set<string> {
+  const names = new Set<string>();
+  // What each open brace holds: a text, the branches of a choice, or a format such as `{day, date, short}`.
+  const open: ('text' | 'choice' | 'format')[] = [];
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '}') open.pop();
+    if (text[i] !== '{') continue;
+    const inside = open.at(-1) ?? 'text';
+    if (inside !== 'text') {
+      open.push(inside === 'choice' ? 'text' : 'format');
+      continue;
+    }
+    NAME.lastIndex = i + 1;
+    const name = NAME.exec(text);
+    if (!name) {
+      open.push('text');
+      continue;
+    }
+    names.add(name[1]!);
+    i = NAME.lastIndex - 1;
+    if (name[2] === '}') continue;
+    CHOICE.lastIndex = NAME.lastIndex;
+    open.push(CHOICE.test(text) ? 'choice' : 'format');
+  }
+  return names;
+}
+
+function placeholderReader(option: TranslationCheckOptions['placeholders']): ((text: string) => Set<string>) | null {
+  if (option === false) return null;
+  if (option === undefined) return bracePlaceholders;
+  if (typeof option === 'function') return (text) => new Set(option(text));
+  const pattern = new RegExp(option.source, option.flags.includes('g') ? option.flags : `${option.flags}g`);
+  return (text) => new Set(Array.from(text.matchAll(pattern), (m) => m[1] ?? m[0]));
+}
+
+// A name does not end in a colon, so that `<https://example.com>` is not a tag.
+const TAG = /<(\/?)([A-Za-z](?:[\w:.-]*\w)?|\d+)((?:[\s/](?:[^<>"']|"[^"]*"|'[^']*')*)?)>/g;
+// Tags that never have a closing one in HTML.
+const VOID = new Set('area base br col embed hr img input link meta source track wbr'.split(' '));
+
+function unpairedTags(text: string): string[] {
+  const open: { name: string; at: number }[] = [];
+  const count = new Map<string, number>();
+  const found: { tag: string; at: number }[] = [];
+  const take = () => {
+    const last = open.pop()!;
+    count.set(last.name, count.get(last.name)! - 1);
+    return last;
+  };
+  for (const { 1: slash, 2: name = '', 3: rest = '', index: at } of text.matchAll(TAG)) {
+    if (!slash) {
+      if (rest.endsWith('/') || VOID.has(name.toLowerCase())) continue;
+      open.push({ name, at });
+      count.set(name, (count.get(name) ?? 0) + 1);
+    } else if (count.get(name)) {
+      // Whatever was opened inside and is still open was not closed in time.
+      for (let last = take(); last.name !== name; last = take()) found.push({ tag: `<${last.name}>`, at: last.at });
+    } else {
+      found.push({ tag: `</${name}>`, at });
+    }
+  }
+  for (const { name, at } of open) found.push({ tag: `<${name}>`, at });
+  return found.sort((a, b) => a.at - b.at).map(({ tag }) => tag);
+}
+
+/** Not by comparing with `Object.prototype`: test runners hand over objects made in another realm. */
+function isPlain(value: object): boolean {
+  const proto: unknown = Object.getPrototypeOf(value);
+  return proto === null || Object.getPrototypeOf(proto) === null;
+}
+
+/** Every value by its path (`page.title`). null and undefined are the same as not being there. */
+function flatten(value: unknown, path: string, into: Map<string, unknown>, inside: Set<object>): void {
+  if (value === null || value === undefined) return;
+  const nested = typeof value === 'object' && (Array.isArray(value) || isPlain(value));
+  if (!nested || inside.has(value)) {
+    into.set(path, value);
+    return;
+  }
+  inside.add(value);
+  for (const [key, child] of Object.entries(value)) flatten(child, path === '' ? key : `${path}.${key}`, into, inside);
+  inside.delete(value);
+}
+
+/**
+ * Compares the texts of every language and returns what does not match, by key and then by language; `[]` when all is well.
+ * `languages` holds one object per language: `{ ja, en }`. The first language that has a text for a key is the one the
+ * placeholders of the others are compared to, so put the language you write in first.
+ * Values that are not text (numbers, functions) only have to be there.
+ */
+export function checkTranslations(
+  languages: Readonly<Record<string, Translations>>,
+  options: TranslationCheckOptions = {},
+): TranslationProblem[] {
+  const placeholdersOf = placeholderReader(options.placeholders);
+  const all = Object.entries(languages).map(([language, texts]) => {
+    const values = new Map<string, unknown>();
+    flatten(texts, '', values, new Set());
+    return { language, values };
+  });
+  const keys = new Set(all.flatMap(({ values }) => [...values.keys()]));
+  const problems: TranslationProblem[] = [];
+  const isEmpty = (value: unknown) => typeof value === 'string' && value.trim() === '';
+
+  for (const key of keys) {
+    const filled = all.some(({ values }) => values.has(key) && !isEmpty(values.get(key)));
+    let first: { language: string; names: Set<string> } | undefined;
+    for (const { language, values } of all) {
+      const value = values.get(key);
+      if (value === undefined) {
+        problems.push({ kind: 'missing', language, key });
+        continue;
+      }
+      if (typeof value !== 'string') continue;
+      if (isEmpty(value)) {
+        if (filled) problems.push({ kind: 'empty', language, key });
+        continue;
+      }
+      if (placeholdersOf) {
+        const names = placeholdersOf(value);
+        if (!first) {
+          first = { language, names };
+        } else {
+          const { names: expected, language: comparedTo } = first;
+          const missing = [...expected].filter((name) => !names.has(name));
+          const extra = [...names].filter((name) => !expected.has(name));
+          if (missing.length || extra.length) problems.push({ kind: 'placeholders', language, key, comparedTo, missing, extra });
+        }
+      }
+      if (options.markup !== false) {
+        const tags = unpairedTags(value);
+        if (tags.length) problems.push({ kind: 'markup', language, key, tags });
+      }
+    }
+  }
+  return problems;
+}

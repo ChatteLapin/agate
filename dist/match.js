@@ -2,14 +2,8 @@
 // Full width and half width, hiragana and katakana, upper and lower case, and runs of spaces are folded
 // to one form. The folded text is for comparing only: show and store the original.
 // Kanji and their readings are not matched, and the long vowel mark (ー) is kept.
-// Folding works on whole characters as a reader sees them (grapheme clusters): a letter with its combining
-// marks, a half-width kana with its voicing mark, an emoji with its modifiers. So a range never splits one.
-const segmenter = typeof Intl !== 'undefined' && 'Segmenter' in Intl ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
-// Where Intl.Segmenter is missing: a character and the marks after it (half-width voicing marks count as marks).
-const CLUSTER = /[^\p{M}\uFF9E\uFF9F][\p{M}\uFF9E\uFF9F]*|[\p{M}\uFF9E\uFF9F]+/gsu;
-function clusters(text) {
-    return segmenter ? Array.from(segmenter.segment(text), (s) => s.segment) : text.match(CLUSTER) ?? [];
-}
+import { graphemes } from './graphemes.js';
+// Folding works on whole characters (grapheme clusters), so a range never splits one.
 // Katakana to hiragana (ァ-ヶ, ヽヾ). ヷ-ヺ have no hiragana and stay.
 function toHiragana(s) {
     return s.replace(/[\u30A1-\u30F6\u30FD\u30FE]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
@@ -31,21 +25,25 @@ function foldWithMap(text) {
     const from = [];
     const to = [];
     let at = 0;
-    for (const c of clusters(text)) {
+    let afterSpace = false; // asking `out` itself would copy it each time, and long texts would take minutes
+    for (const c of graphemes(text)) {
         const start = at;
         at += c.length;
         const f = foldCluster(c);
         if (SPACE.test(f)) {
-            if (out.endsWith(' '))
+            if (afterSpace)
                 to[to.length - 1] = at;
             else {
                 out += ' ';
                 from.push(start);
                 to.push(at);
             }
+            afterSpace = true;
             continue;
         }
         out += f;
+        if (f !== '')
+            afterSpace = f.endsWith(' ');
         for (let i = 0; i < f.length; i += 1) {
             from.push(start);
             to.push(at);

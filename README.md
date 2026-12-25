@@ -8,8 +8,13 @@ Parts that help text reach people: in which language it is shown, how it is set,
 - **`/files`** (moved to hedon with `/action`) — one entry for files that are picked, dropped or pasted, with checks for type, size and count. Dropping beside the zone no longer makes the browser open the file.
 - **`/vertical`** — half-width letters, digits and brackets in vertical Japanese text, set so that they read well. Nobody has to retype them in full width first.
 - **`/match`** — comparing text for search: full and half width, hiragana and katakana, case and spaces are folded, and matches come back as ranges in the original text, ready to mark.
-- **`/width`** — narrowing text for a fixed width, such as a printed label: half-width forms before cutting anything.
+- **`/width`** — fitting text into a fixed width, such as a printed label or a plain-text table: half-width forms first, then measuring, then cutting with "…".
 - **`/date`** — dates and times as people write them in Japanese: 12/24(木) 09:05, 3分前, 12/4(金)〜12/10(木).
+- **`/number`** — numbers and money as people write them in Japanese: ¥1,234, 1,234円, 2億2700万, ▲1,234.
+- **`/translations`** — checking that the languages of a product match: missing keys, placeholders that differ, tags left open.
+- **`/language`** — which language to show: a saved choice, then the browser, then a default, with `<html lang>` kept in step.
+- **`/room`** — a label or heading as large as its longest version, so nothing jumps when the language or the state changes.
+- **`/ruby`** — readings over the characters they belong to, however your texts mark them.
 - **`/typeset.css`** — Japanese and English text set for reading, by one mark: room between lines and letters, tight large headings, line length, line breaks and punctuation.
 
 These are made for the products that use them, and grow with them. They are free to use, but support and answers to issues are not promised.
@@ -17,7 +22,7 @@ These are made for the products that use them, and grow with them. They are free
 ## Install
 
 ```bash
-npm install https://codeload.github.com/ChatteLapin/agate/tar.gz/refs/tags/v0.5.0
+npm install https://codeload.github.com/ChatteLapin/agate/tar.gz/refs/tags/v0.6.0
 ```
 
 ES modules with types. Not on npm.
@@ -81,15 +86,27 @@ searchVariants('ｶﾀｶﾅ');            // ['カタカナ', 'かたかな']
 ## Width
 
 ```ts
-import { toHalfWidth } from '@chattelapin/agate/width';
+import { textWidth, toHalfWidth, truncate } from '@chattelapin/agate/width';
 
 toHalfWidth('ＡＢＣ　カタカナ・ガ'); // 'ABC ｶﾀｶﾅ･ｶﾞ'
+textWidth('漢字ABC');              // 7
+truncate('漢字かなカナ', 9);        // '漢字かな…'
 ```
+
+`toHalfWidth(text)` narrows without losing anything:
 
 - Full-width letters, digits and symbols become ASCII, the full-width space a normal space, and katakana half-width, with ー, ・, 。, 、, 「 and 」. Kanji, hiragana and what is already half-width stay, and so do katakana with no half-width form (ヵ, ヶ).
 - NFKC goes the other way for kana, so this has its own table. Combining voicing marks are composed first.
 - A voiced kana becomes two characters (ガ → ｶﾞ): narrower, but longer. Measure width, not length.
 - For display and print only. Do not store the result in place of the original.
+
+`textWidth(text)` counts half-width cells: 1 for a letter or a half-width kana, 2 for kanji, kana and emoji, 0 for combining marks and controls. `truncate(text, maxWidth)` cuts to fit that many cells.
+
+- They are for places where characters have fixed widths: labels, plain-text messages and tables, terminals. In a proportional font the count is an estimate; on a page, let CSS cut the text (`text-overflow`, `line-clamp`).
+- Characters like `…` `①` `○` `→` are full width in most Japanese fonts and narrow elsewhere (Unicode calls them ambiguous; some accented letters such as `é` are among them). They count as 1; pass `{ ambiguous: 'wide' }` when the place shows them full width.
+- `truncate` never splits a character (`ｶﾞ`, a letter with its marks, a joined emoji), and drops spaces before the ellipsis, so the result can be narrower than asked, never wider. The ellipsis counts too. Change it with `{ ellipsis: '...' }`, or cut without one with `''`.
+- One line at a time: a line break has no width.
+- Limits given in characters or bytes are something else. Do not use this for the length of a database column.
 
 ## Dates and times
 
@@ -125,6 +142,168 @@ formatDuration(5_400_000);            // '1時間30分'
 - Give `now` in tests, and in pages built ahead of time: "this year" and "3分前" depend on it.
 - Sort by `key` or the value, never by the text shown: `10/1` comes before `9/8`.
 - The words are Japanese. For other languages use `Intl.DateTimeFormat`.
+
+## Numbers and money
+
+```ts
+import { numbers } from '@chattelapin/agate/number';
+
+const n = numbers({ fallback: () => '—' }); // make it once and share it
+
+n.number('200.500');                     // '200.5'
+n.money(1234);                           // '¥1,234'
+n.money(-1234, { yen: '円', minus: '▲' }); // '▲1,234円'
+n.money(3470, { currency: 'EUR' });      // '€3,470.00'
+n.percent(0.123);                        // '12.3%'
+n.large(227_000_000);                    // '2億2700万'
+n.largeMoney(227_000_000, { units: 1 }); // '¥2.3億'
+n.money(null);                           // '—'
+```
+
+| | Shows |
+|---|---|
+| `number` | `1,234.5`. Every digit there is, without zeros at the end |
+| `money` | `¥1,234`, `€3,470.00`. Rounded to the currency's own digits; `{ digits: 2 }` for a unit price of ¥12.5 |
+| `percent` | `12.3%`. Takes the ratio, 0.123 |
+| `large` | `2億2700万`, by 万, 億, 兆 and 京, rounded to the last unit shown. `{ units: 1 }` gives `2.3億` |
+| `largeMoney` | `¥2億2700万` |
+| `largeParts`, `largeMoneyParts` | The same in pieces (`sign`, `currency`, `number`, `unit`), to set the units smaller than the digits |
+
+- Style: `digits` is the most digits after the point, `fixed` keeps the zeros at the end, `group` turns the commas on or off (off by default for large amounts), `minus` is `-`, `▲` or `△`, and `plus` marks what is above zero, for differences.
+- Text that is a plain decimal is read as it is, as databases send it (`200.000`), and keeps every digit however long it is.
+- Rounding goes by the digits as written, a half away from zero: 1.005 to two digits is 1.01, where `toFixed` gives 1.00.
+- Rounding moves on to the next unit: 199,999,999 is `2億`, never `1億10000万`. What rounds to zero has no sign.
+- Any other text (`1,234`, `12abc`), `NaN` and infinity are unreadable, not guessed at. Those and empty values show nothing; give `fallback` to show something else.
+- Yen, dollars, euros and pounds have their signs. Other currencies show their code (`CNY 88.00`), as ¥ alone would read as yen.
+- The machine's language changes nothing. For other languages use `Intl.NumberFormat`.
+
+## Checking translations
+
+```ts
+import { checkTranslations } from '@chattelapin/agate/translations';
+
+checkTranslations({
+  ja: { save: '保存', hello: '{name}さん、こんにちは', terms: '<a>規約</a>を読む' },
+  en: { hello: 'Hello, {nmae}', terms: 'Read the <a>terms' },
+});
+// [
+//   { kind: 'missing', language: 'en', key: 'save' },
+//   { kind: 'placeholders', language: 'en', key: 'hello', comparedTo: 'ja', missing: ['name'], extra: ['nmae'] },
+//   { kind: 'markup', language: 'en', key: 'terms', tags: ['<a>'] },
+// ]
+```
+
+In a test it is one line: `assert.deepEqual(checkTranslations({ ja, en }), [])`. It returns a list and prints nothing, so a page for translators can show the same.
+
+- Load the dictionaries yourself; any format will do once it is an object. Nested and flat ones are the same (`page.title`), and there can be any number of languages.
+- Also reported: `empty`, a text left blank while another language has one. Null counts as missing.
+- Put the language you write in first: the placeholders of the others are compared to it.
+- Placeholders are read as `{name}`, `{{name}}`, `%{name}`, `${name}` and ICU messages (`{count, plural, one {# file} other {# files}}`). They are compared by name; the order and how often are free. ICU's quoting with `'` is not read: `'{name}'` counts as a placeholder. Nor is i18next's `$t(key)`.
+- Written in another way: `{ placeholders: /%\d\$s/ }`, or a function that returns the names. It takes the place of the default; to add to it, call `bracePlaceholders`. This checks that the tags match across languages too: `{ placeholders: (text) => [...bracePlaceholders(text), ...(text.match(/<\w+/g) ?? [])] }`.
+- `{ markup: false }` when the texts are never read as markup, so that `<b>` is just text. Left on, `Usage: open <file>` is reported, and rightly: a browser would not show `<file>`.
+- Some keys are right to have in one language only, such as plural forms (`file_one`). Filter the list: `.filter((p) => !(p.kind === 'missing' && p.key.endsWith('_one')))`.
+
+## Choosing the language
+
+```ts
+import { createLanguage } from '@chattelapin/agate/language';
+
+const language = createLanguage({ available: ['en', 'ja', 'zh-Hant'] }); // the first is the default
+
+language.getSnapshot();       // { language: 'ja', from: 'browser', suggestion: null }
+language.set('en');           // the person chose: saved, shown, and <html lang="en">
+language.subscribe(render);   // also when it is changed in another tab
+```
+
+In React: `useSyncExternalStore(language.subscribe, language.getSnapshot)`. The dictionaries, and how the switch looks, are yours.
+
+The order is a saved choice, the browser, the default. Two cases where nobody is moved, and the other language comes as `suggestion` for you to offer:
+
+- **Each language has its own address** (`/en/…`): give `page: 'en'`. That language is always kept, since the person followed a link to it. `set` then only saves the choice; go to the other address yourself.
+- **The default comes first, whatever the browser says**: give `browser: 'suggest'`.
+
+To turn a suggestion down for good, `set` the language being shown.
+
+On a server the choosing is one call:
+
+```ts
+import { chooseLanguage, parseAcceptLanguage } from '@chattelapin/agate/language';
+
+chooseLanguage({
+  available: ['en', 'ja', 'zh-Hant'],
+  saved: cookies.language,
+  wanted: parseAcceptLanguage(request.headers['accept-language']),
+}); // { language, from, suggestion }
+```
+
+- `en-GB` is served by `en` or `en-US`. Scripts are kept apart: `zh-TW` gets `zh-Hant` and never `zh-Hans`, also when the browser adds a plain `zh` after it. If you offer a plain `zh`, it serves both.
+- Nothing is suggested to someone who can read what is shown: `en-US` is not offered on an `en-GB` page to a reader from Australia.
+- The choice is kept in `localStorage` under `language`; `storage: localLanguageStorage('my-key')` for another name. To let the server see it, keep it in a cookie: give `storage` a `load` and a `save` of your own.
+- When React renders on a server too, give `useSyncExternalStore` what the server chose as its third argument (`() => serverChoice`), so that the first render matches.
+
+## Room for every language
+
+"Save" becomes "保存中…" and the buttons beside it move. This keeps the place as large as the longest text it can show, in width and in lines.
+
+```ts
+import { roomCss, roomHtml } from '@chattelapin/agate/room';
+
+const texts = { en: ['Save', 'Saving…'], ja: ['保存', '保存中…'] }; // or a plain list
+const page = `<style>${roomCss}</style><button>${roomHtml('保存', texts, { lang: 'ja' })}</button>`;
+
+// Later: change the first element inside, and nothing moves. When the language changes, change its `lang` too.
+button.querySelector('.agate-room > :first-child').textContent = '保存中…';
+```
+
+In React, build the same elements:
+
+```tsx
+<span className="agate-room">
+  <span lang={language}>{label}</span>
+  {roomTexts(texts).map(({ text, lang }) => <span key={`${lang} ${text}`} lang={lang ?? undefined} data-agate-room={text} aria-hidden="true" />)}
+</span>
+```
+
+- Nothing is measured. The browser lays every version out in the same cell, each in the font of its language, so it is right on the first paint and stays right when a web font arrives or the column gets narrower.
+- Only the shown text is on the page. `textContent`, searching, copying and screen readers do not meet the others. In the middle of a sentence, copying puts a line break before and after it, so it is best for buttons, tabs and headings.
+- Padding or a margin that you give to every `span` inside a button counts twice. `text-overflow: ellipsis` around it does not reach the text: put it on the first element inside, with `overflow: hidden`.
+- `roomHtml` takes plain text and returns escaped HTML. Do not escape the text first.
+- For a text with a number in it, give the longest it gets: `'999 files'`.
+- It costs room: a short text sits in a long one's place. For a switch of language that reloads the page, one language's own states are enough: `texts.ja`.
+- The size is that of the texts given. One that is not among them can still be larger.
+
+## Ruby
+
+```ts
+import { rubyCss, rubyHtml, rubyText } from '@chattelapin/agate/ruby';
+
+const marks = /\{([^{}|]+)\|([^{}]+)\}/; // {活字|かつじ}
+
+const page = `<style>${rubyCss}</style><p>${rubyHtml('{活字|かつじ}を{組|く}む', marks)}</p>`;
+rubyText('{活字|かつじ}を{組|く}む', marks); // '活字を組む', for a title, an alt or a search
+```
+
+There is no default for the marks, since every product has its own. Give a pattern: the first group that matched is the text, the second the reading. With more than one way of marking, separate them with `|`:
+
+```ts
+/｜([^《》]+)《([^《》]+)》|((?:[\p{Script=Han}々〆ヶ]\p{Variation_Selector}*)+)《([^《》]+)》/u // ｜お茶《おちゃ》 and 活字《かつじ》
+```
+
+A function that returns runs, `[{ text, ruby }]`, does what a pattern cannot. With a list as `ruby`, each character gets its own reading and a line can break between them:
+
+```ts
+import { rubyRuns } from '@chattelapin/agate/ruby';
+
+const perCharacter = (text: string) => rubyRuns(text, /\{([^{}|]+)\|([^{}]+)\}/)
+  .map((run) => (typeof run.ruby === 'string' && run.ruby.includes('|') ? { ...run, ruby: run.ruby.split('|') } : run)); // {活字|かつ|じ}
+```
+
+- `rubyHtml` takes plain text and returns escaped HTML. Do not escape the text first.
+- In vertical text, `rubyHtml(text, marks, { html: verticalHtml })` sets the letters and digits as well. It sees the text in the pieces that ruby cuts it into, so a half-width bracket right beside ruby gets no room: use full-width ones there. Give a number one reading, not one for each digit.
+- A reading of a whole word keeps the word on one line. For a long one, give each character its own.
+- Copying gives the text without the readings. To have them copied too, leave `rubyCss` out.
+- Lines stay evenly apart from a `line-height` of about 1.8. Below that, a line with ruby is a little taller than the others, so that readings keep clear of the line above. In Safari the first line of a block can be a few pixels taller.
+- Screen readers differ: some read both the text and the reading.
 
 ## Typesetting
 

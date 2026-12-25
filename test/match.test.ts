@@ -56,3 +56,9 @@ test('findMatches: in order, without overlaps; empty query gives nothing', () =>
   assert.deepEqual(findMatches('abc', '　'), []);
   assert.deepEqual(findMatches('', 'a'), []);
 });
+
+test('findMatches: long texts with many spaces take no longer than their length', () => {
+  const started = performance.now();
+  assert.equal(findMatches('あ い '.repeat(50_000), 'い').length, 50_000);
+  assert.ok(performance.now() - started < 3_000);
+});

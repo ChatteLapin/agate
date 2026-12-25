@@ -27,6 +27,8 @@ export interface MoneyStyle extends NumberStyle {
 export interface LargeStyle extends NumberStyle {
   /** How many units to show at most: `2` gives 2億2700万, `1` gives 2.3億 (one digit after the point unless `digits` says otherwise). Default 2. */
   units?: 1 | 2;
+  /** The smallest unit to show: `万` gives 1万 for 12,345, where a list needs no more. An amount that does not reach it keeps its own units (850, 9,999). */
+  smallest?: '万' | '億' | '兆' | '京';
 }
 
 export interface NumberPart {
@@ -154,16 +156,19 @@ export function numbers(options: NumbersOptions = {}): Numbers {
     const units = style.units ?? 2;
     const digits = style.digits ?? (units === 1 ? 1 : 0);
     const topOf = (x: Decimal): number => Math.min(Math.floor(((x.digits / pow(x.scale)).toString().length - 1) / 4), UNITS.length - 1);
-    const lowest = Math.max(topOf(d) - units + 1, 0);
+    const smallest = style.smallest ? UNITS.indexOf(style.smallest) : 0;
+    const lowestOf = (top: number): number => Math.max(top - units + 1, smallest <= top ? smallest : 0, 0);
+    const lowest = lowestOf(topOf(d));
     const places = lowest === 0 && topOf(d) === 0 ? (style.digits ?? smallDigits) : digits;
     // Rounding first, then splitting: 99,999,999 becomes 1億 and never 10000万.
     const r = round(d, places - 4 * lowest);
     const top = topOf(r);
+    const bottom = lowestOf(top);
     const group = style.group ?? (smallGroup && top === 0);
     const body: NumberPart[] = [];
     let rest = r;
-    for (let u = top; u >= Math.max(top - units + 1, 0); u--) {
-      const last = u === Math.max(top - units + 1, 0);
+    for (let u = top; u >= bottom; u--) {
+      const last = u === bottom;
       const size = pow(4 * u + r.scale);
       const here: Decimal = last ? { ...rest, scale: rest.scale + 4 * u } : { ...rest, digits: rest.digits / size, scale: 0 };
       rest = { ...rest, digits: rest.digits % size };
@@ -177,6 +182,7 @@ export function numbers(options: NumbersOptions = {}): Numbers {
   const checkLarge = (style: LargeStyle): void => {
     checkDigits(style.digits);
     if (style.units !== undefined && style.units !== 1 && style.units !== 2) throw new RangeError('units must be 1 or 2');
+    if (style.smallest !== undefined && UNITS.indexOf(style.smallest) < 1) throw new RangeError('smallest must be 万, 億, 兆 or 京');
   };
 
   const largeParts = (value: NumberValue, style: LargeStyle = {}): NumberPart[] => {

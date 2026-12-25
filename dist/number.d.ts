@@ -21,6 +21,8 @@ export interface MoneyStyle extends NumberStyle {
 export interface LargeStyle extends NumberStyle {
     /** How many units to show at most: `2` gives 2億2700万, `1` gives 2.3億 (one digit after the point unless `digits` says otherwise). Default 2. */
     units?: 1 | 2;
+    /** The smallest unit to show: `万` gives 1万 for 12,345, where a list needs no more. An amount that does not reach it keeps its own units (850, 9,999). */
+    smallest?: '万' | '億' | '兆' | '京';
 }
 export interface NumberPart {
     type: 'sign' | 'currency' | 'number' | 'unit';

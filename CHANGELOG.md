@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `/number`: `smallest` for large amounts, the smallest unit to show: with `万`, 12,345 is 1万, and an amount that does not reach the unit is shown whole.
+
 ## 0.6.0 (2026-12-25)
 
 - `/width`: `textWidth`, the width of text in half-width cells (Unicode 17), and `truncate`, cutting text to fit with "…" without splitting a character.

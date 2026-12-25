@@ -1,6 +1,6 @@
 {
   "name": "@chattelapin/agate",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "description": "Text for the web: which language to show, how to set it, how to make it fit. Choosing the language, room for every language, vertical Japanese, ruby, typesetting, comparing text for search, checking translations, and Japanese dates, times, numbers and money. No framework.",
   "license": "MIT",

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.0 (2026-12-25)
 
 - `/translations`: `icuPlaceholders`, for libraries that show ICU messages: a name in quotes (`'{name}'`) is plain text there, so it does not count as a placeholder.
 

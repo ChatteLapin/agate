@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `/date`: `year` also takes a number: the year is left out when it is that one, for a page about a chosen year.
+- `/language`: which language to show. `chooseLanguage` takes a saved choice, then the browser, then a default, and can suggest a language without moving the person there. `matchLanguage` and `parseAcceptLanguage` do the same work on a server. `createLanguage` keeps the choice and `<html lang>` in step, in every tab.
 
 ## 0.5.0 (2026-12-24)
 

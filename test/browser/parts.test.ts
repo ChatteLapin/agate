@@ -286,3 +286,31 @@ test('date: the browser writes the same text as Node, whatever its own zone and 
     await context.close();
   }
 });
+
+test('language: the browser decides first, then the choice, in every tab, and <html lang> follows', async () => {
+  const context = await browser.newContext({ locale: 'ja-JP' });
+  try {
+    const tab = async () => {
+      const page = await context.newPage();
+      await page.route('http://parts.test/**', (route) => (new URL(route.request().url()).pathname === '/language.js'
+        ? route.fulfill({ contentType: 'text/javascript; charset=utf-8', body: readFileSync(join(DIST, 'language.js'), 'utf8') })
+        : route.fulfill({ contentType: 'text/html; charset=utf-8', body: `<!doctype html><html lang="en"><title>t</title><script type="module">
+            import { createLanguage } from '/language.js';
+            window.language = createLanguage({ available: ['en', 'ja', 'zh-Hant'] });
+          </script>` })));
+      await page.goto('http://parts.test/');
+      return page;
+    };
+    const lang = (page: Page) => page.evaluate('[document.documentElement.lang, language.getSnapshot().from].join()');
+    const first = await tab();
+    const second = await tab();
+    assert.equal(await lang(first), 'ja,browser');
+    await first.evaluate("language.set('zh-Hant')");
+    assert.equal(await lang(first), 'zh-Hant,saved');
+    await second.waitForFunction("document.documentElement.lang === 'zh-Hant'");
+    await second.reload();
+    assert.equal(await lang(second), 'zh-Hant,saved');
+  } finally {
+    await context.close();
+  }
+});

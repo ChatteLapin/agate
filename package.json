@@ -46,6 +46,10 @@
       "types": "./dist/translations.d.ts",
       "default": "./dist/translations.js"
     },
+    "./language": {
+      "types": "./dist/language.d.ts",
+      "default": "./dist/language.js"
+    },
     "./typeset.css": "./dist/typeset.css"
   },
   "files": [

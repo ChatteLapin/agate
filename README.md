@@ -12,6 +12,7 @@ Parts that help text reach people: in which language it is shown, how it is set,
 - **`/date`** — dates and times as people write them in Japanese: 12/24(木) 09:05, 3分前, 12/4(金)〜12/10(木).
 - **`/number`** — numbers and money as people write them in Japanese: ¥1,234, 1,234円, 2億2700万, ▲1,234.
 - **`/translations`** — checking that the languages of a product match: missing keys, placeholders that differ, tags left open.
+- **`/language`** — which language to show: a saved choice, then the browser, then a default, with `<html lang>` kept in step.
 - **`/typeset.css`** — Japanese and English text set for reading, by one mark: room between lines and letters, tight large headings, line length, line breaks and punctuation.
 
 These are made for the products that use them, and grow with them. They are free to use, but support and answers to issues are not promised.
@@ -199,6 +200,44 @@ In a test it is one line: `assert.deepEqual(checkTranslations({ ja, en }), [])`.
 - Written in another way: `{ placeholders: /%\d\$s/ }`, or a function that returns the names. It takes the place of the default; to add to it, call `bracePlaceholders`. This checks that the tags match across languages too: `{ placeholders: (text) => [...bracePlaceholders(text), ...(text.match(/<\w+/g) ?? [])] }`.
 - `{ markup: false }` when the texts are never read as markup, so that `<b>` is just text. Left on, `Usage: open <file>` is reported, and rightly: a browser would not show `<file>`.
 - Some keys are right to have in one language only, such as plural forms (`file_one`). Filter the list: `.filter((p) => !(p.kind === 'missing' && p.key.endsWith('_one')))`.
+
+## Choosing the language
+
+```ts
+import { createLanguage } from '@chattelapin/agate/language';
+
+const language = createLanguage({ available: ['en', 'ja', 'zh-Hant'] }); // the first is the default
+
+language.getSnapshot();       // { language: 'ja', from: 'browser', suggestion: null }
+language.set('en');           // the person chose: saved, shown, and <html lang="en">
+language.subscribe(render);   // also when it is changed in another tab
+```
+
+In React: `useSyncExternalStore(language.subscribe, language.getSnapshot)`. The dictionaries, and how the switch looks, are yours.
+
+The order is a saved choice, the browser, the default. Two cases where nobody is moved, and the other language comes as `suggestion` for you to offer:
+
+- **Each language has its own address** (`/en/…`): give `page: 'en'`. That language is always kept, since the person followed a link to it. `set` then only saves the choice; go to the other address yourself.
+- **The default comes first, whatever the browser says**: give `browser: 'suggest'`.
+
+To turn a suggestion down for good, `set` the language being shown.
+
+On a server the choosing is one call:
+
+```ts
+import { chooseLanguage, parseAcceptLanguage } from '@chattelapin/agate/language';
+
+chooseLanguage({
+  available: ['en', 'ja', 'zh-Hant'],
+  saved: cookies.language,
+  wanted: parseAcceptLanguage(request.headers['accept-language']),
+}); // { language, from, suggestion }
+```
+
+- `en-GB` is served by `en` or `en-US`. Scripts are kept apart: `zh-TW` gets `zh-Hant` and never `zh-Hans`, also when the browser adds a plain `zh` after it. If you offer a plain `zh`, it serves both.
+- Nothing is suggested to someone who can read what is shown: `en-US` is not offered on an `en-GB` page to a reader from Australia.
+- The choice is kept in `localStorage` under `language`; `storage: localLanguageStorage('my-key')` for another name. To let the server see it, keep it in a cookie: give `storage` a `load` and a `save` of your own.
+- When React renders on a server too, give `useSyncExternalStore` what the server chose as its third argument (`() => serverChoice`), so that the first render matches.
 
 ## Typesetting
 

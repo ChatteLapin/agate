@@ -6,6 +6,7 @@
 - `/number`: numbers and money as people write them in Japanese. `numbers()` gives `number` (1,234.5), `money` (¥1,234, 1,234円, €3,470.00), `percent` (12.3%), `large` and `largeMoney` (2億2700万, 2.3億), whole or in pieces. Decimal text from a database is read as it is and keeps every digit.
 - `/date`: `year` also takes a number: the year is left out when it is that one, for a page about a chosen year.
 - `/translations`: `checkTranslations({ ja, en })` compares the texts of a product's languages and lists the keys that are missing or empty in one of them, placeholders that differ, and tags that are not closed.
+- `/language`: which language to show. `chooseLanguage` takes a saved choice, then the browser, then a default, and can suggest a language without moving the person there. `matchLanguage` and `parseAcceptLanguage` do the same work on a server. `createLanguage` keeps the choice and `<html lang>` in step, in every tab.
 
 ## 0.5.0 (2026-12-24)
 

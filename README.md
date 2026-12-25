@@ -165,7 +165,7 @@ n.money(null);                           // '—'
 | `number` | `1,234.5`. Every digit there is, without zeros at the end |
 | `money` | `¥1,234`, `€3,470.00`. Rounded to the currency's own digits; `{ digits: 2 }` for a unit price of ¥12.5 |
 | `percent` | `12.3%`. Takes the ratio, 0.123 |
-| `large` | `2億2700万`, by 万, 億, 兆 and 京, rounded to the last unit shown. `{ units: 1 }` gives `2.3億` |
+| `large` | `2億2700万`, by 万, 億, 兆 and 京, rounded to the last unit shown. `{ units: 1 }` gives `2.3億`, and `{ smallest: '万' }` shows nothing below 万 (`1万` for 12,345) |
 | `largeMoney` | `¥2億2700万` |
 | `largeParts`, `largeMoneyParts` | The same in pieces (`sign`, `currency`, `number`, `unit`), to set the units smaller than the digits |
 

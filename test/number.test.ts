@@ -91,6 +91,26 @@ test('large: rounding up moves on to the next unit', () => {
   assert.equal(n.large(999_999_999_999), '1兆');
 });
 
+test('large: nothing below the smallest unit asked for', () => {
+  const man = (v: number | string, more = {}) => n.large(v, { smallest: '万', ...more });
+  assert.equal(man(12_345), '1万');
+  assert.equal(man(15_000), '2万');
+  assert.equal(man(227_004_999), '2億2700万');
+  assert.equal(man(99_995_000), '1億');
+  assert.equal(man(1_234_567_890_123), '1兆2346億');
+  assert.equal(man(12_345, { digits: 1 }), '1.2万');
+  assert.equal(man(-14_999), '-1万');
+  // Not reached: its own units.
+  assert.equal(man(9_999), '9999');
+  assert.equal(man(0), '0');
+  assert.equal(man('9999.6'), '1万');
+  assert.equal(n.largeMoney(6_000, { smallest: '万' }), '¥6,000');
+  assert.equal(n.large(37_005_000, { smallest: '億' }), '3700万5000');
+  assert.equal(n.large(1_250_000_000, { smallest: '億' }), '13億');
+  assert.equal(n.large(999_950_000_000, { smallest: '億' }), '1兆');
+  assert.throws(() => n.large(null, { smallest: '千' as '万' }), RangeError);
+});
+
 test('large: one unit with a digit after the point', () => {
   assert.equal(n.large(227_000_000, { units: 1 }), '2.3億');
   assert.equal(n.large(200_000_000, { units: 1 }), '2億');

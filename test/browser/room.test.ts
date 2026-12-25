@@ -91,10 +91,11 @@ test('hidden still hides', async () => {
 
 test('vertical text keeps its length', async () => {
   const texts: RoomTexts = ['保存', '保存しています'];
-  const page = await open(texts.map((text) => `<a>${roomHtml(text, texts)}</a>`).join(''), 'a{display:inline-block;writing-mode:vertical-rl}');
-  const [short, long] = await boxes(page, 'a');
+  const page = await open([...texts.map((text) => roomHtml(text, texts)), '保存しています'].map((inner) => `<a>${inner}</a>`).join(''), 'a{display:inline-block;writing-mode:vertical-rl}');
+  const [short, long, bare] = await boxes(page, 'a');
   near(short!.height, long!.height, 'length');
-  assert.ok(long!.height > 16 * 6);
+  // Against the text itself, not a number: the font that stands in for Japanese differs between machines.
+  near(long!.height, bare!.height, 'as long as the longest');
   await page.close();
 });
 

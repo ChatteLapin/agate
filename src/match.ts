@@ -3,18 +3,12 @@
 // to one form. The folded text is for comparing only: show and store the original.
 // Kanji and their readings are not matched, and the long vowel mark (ー) is kept.
 
+import { graphemes } from './graphemes.js';
+
 /** A match in the original text, in UTF-16 code units: `text.slice(start, end)` is the matched part. */
 export interface MatchRange { start: number; end: number }
 
-// Folding works on whole characters as a reader sees them (grapheme clusters): a letter with its combining
-// marks, a half-width kana with its voicing mark, an emoji with its modifiers. So a range never splits one.
-const segmenter = typeof Intl !== 'undefined' && 'Segmenter' in Intl ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
-// Where Intl.Segmenter is missing: a character and the marks after it (half-width voicing marks count as marks).
-const CLUSTER = /[^\p{M}\uFF9E\uFF9F][\p{M}\uFF9E\uFF9F]*|[\p{M}\uFF9E\uFF9F]+/gsu;
-
-function clusters(text: string): string[] {
-  return segmenter ? Array.from(segmenter.segment(text), (s) => s.segment) : text.match(CLUSTER) ?? [];
-}
+// Folding works on whole characters (grapheme clusters), so a range never splits one.
 
 // Katakana to hiragana (ァ-ヶ, ヽヾ). ヷ-ヺ have no hiragana and stay.
 function toHiragana(s: string): string {
@@ -48,7 +42,7 @@ function foldWithMap(text: string): Folded {
   const from: number[] = [];
   const to: number[] = [];
   let at = 0;
-  for (const c of clusters(text)) {
+  for (const c of graphemes(text)) {
     const start = at;
     at += c.length;
     const f = foldCluster(c);

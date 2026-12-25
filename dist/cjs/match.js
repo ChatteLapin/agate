@@ -1,0 +1,102 @@
+"use strict";
+// Comparing text for search, when the query and the text are written in different forms. No DOM needed.
+// Full width and half width, hiragana and katakana, upper and lower case, and runs of spaces are folded
+// to one form. The folded text is for comparing only: show and store the original.
+// Kanji and their readings are not matched, and the long vowel mark (ー) is kept.
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.foldForSearch = foldForSearch;
+exports.searchVariants = searchVariants;
+exports.findMatches = findMatches;
+const graphemes_js_1 = require("./graphemes.js");
+// Folding works on whole characters (grapheme clusters), so a range never splits one.
+// Katakana to hiragana (ァ-ヶ, ヽヾ). ヷ-ヺ have no hiragana and stay.
+function toHiragana(s) {
+    return s.replace(/[\u30A1-\u30F6\u30FD\u30FE]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+}
+// Hiragana to katakana (ぁ-ゖ, ゝゞ).
+function toKatakana(s) {
+    return s.replace(/[\u3041-\u3096\u309D\u309E]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60));
+}
+// Lower case one character at a time cannot tell a word-final sigma, so ς and σ are made one.
+// NFC again after lower case, so that folding what was folded gives the same (J with a caron → ǰ).
+function foldCluster(c) {
+    return toHiragana(c.normalize('NFKC')).toLowerCase().normalize('NFC').replace(/ς/g, 'σ');
+}
+const SPACE = /^\s+$/u;
+// Folds `text` and keeps, for every code unit of the result, the span of the original it came from.
+// A run of spaces becomes one space that stands for the whole run.
+function foldWithMap(text) {
+    let out = '';
+    const from = [];
+    const to = [];
+    let at = 0;
+    let afterSpace = false; // asking `out` itself would copy it each time, and long texts would take minutes
+    for (const c of (0, graphemes_js_1.graphemes)(text)) {
+        const start = at;
+        at += c.length;
+        const f = foldCluster(c);
+        if (SPACE.test(f)) {
+            if (afterSpace)
+                to[to.length - 1] = at;
+            else {
+                out += ' ';
+                from.push(start);
+                to.push(at);
+            }
+            afterSpace = true;
+            continue;
+        }
+        out += f;
+        if (f !== '')
+            afterSpace = f.endsWith(' ');
+        for (let i = 0; i < f.length; i += 1) {
+            from.push(start);
+            to.push(at);
+        }
+    }
+    return { text: out, from, to };
+}
+/**
+ * Folds text for comparing: NFKC, katakana to hiragana, lower case, runs of spaces to one space, trimmed.
+ * Fold both the query and the text, then compare. Never show or store the result in place of the original.
+ */
+function foldForSearch(text) {
+    return foldWithMap(text).text.trim();
+}
+/**
+ * For a search that can only match the literal text (a database, an API): the query as typed (NFKC, spaces
+ * folded), in hiragana and in katakana, without duplicates. An empty query gives an empty list.
+ */
+function searchVariants(query) {
+    const base = query.normalize('NFKC').replace(/\s+/gu, ' ').trim();
+    if (!base)
+        return [];
+    return [...new Set([base, toHiragana(base), toKatakana(base)])];
+}
+/**
+ * Where `query` matches in `text`, compared as `foldForSearch` does. The ranges are in the original text
+ * (UTF-16 code units, for `slice`), from the start, in order and without overlaps. A range always covers
+ * whole characters: when a match covers part of one that folds to several (㌔ → きろ), all of it is included.
+ * An empty query gives an empty list. Drawing the marks is the caller's.
+ */
+function findMatches(text, query) {
+    const q = foldForSearch(query);
+    if (!q)
+        return [];
+    const t = foldWithMap(text);
+    const out = [];
+    let i = t.text.indexOf(q);
+    while (i !== -1) {
+        const range = { start: t.from[i], end: t.to[i + q.length - 1] };
+        const last = out[out.length - 1];
+        // Two matches inside one character that folds to several (ⅫⅫ, say) would give the same range twice.
+        if (last && range.start < last.end) {
+            if (range.end > last.end)
+                last.end = range.end;
+        }
+        else
+            out.push(range);
+        i = t.text.indexOf(q, i + q.length);
+    }
+    return out;
+}

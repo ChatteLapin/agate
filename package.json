@@ -15,50 +15,131 @@
   ],
   "exports": {
     "./action": {
+      "require": {
+        "types": "./dist/cjs/action.d.ts",
+        "default": "./dist/cjs/action.js"
+      },
       "types": "./dist/action.d.ts",
       "default": "./dist/action.js"
     },
     "./files": {
+      "require": {
+        "types": "./dist/cjs/files.d.ts",
+        "default": "./dist/cjs/files.js"
+      },
       "types": "./dist/files.d.ts",
       "default": "./dist/files.js"
     },
     "./vertical": {
+      "require": {
+        "types": "./dist/cjs/vertical.d.ts",
+        "default": "./dist/cjs/vertical.js"
+      },
       "types": "./dist/vertical.d.ts",
       "default": "./dist/vertical.js"
     },
     "./match": {
+      "require": {
+        "types": "./dist/cjs/match.d.ts",
+        "default": "./dist/cjs/match.js"
+      },
       "types": "./dist/match.d.ts",
       "default": "./dist/match.js"
     },
     "./width": {
+      "require": {
+        "types": "./dist/cjs/width.d.ts",
+        "default": "./dist/cjs/width.js"
+      },
       "types": "./dist/width.d.ts",
       "default": "./dist/width.js"
     },
     "./date": {
+      "require": {
+        "types": "./dist/cjs/date.d.ts",
+        "default": "./dist/cjs/date.js"
+      },
       "types": "./dist/date.d.ts",
       "default": "./dist/date.js"
     },
     "./number": {
+      "require": {
+        "types": "./dist/cjs/number.d.ts",
+        "default": "./dist/cjs/number.js"
+      },
       "types": "./dist/number.d.ts",
       "default": "./dist/number.js"
     },
     "./translations": {
+      "require": {
+        "types": "./dist/cjs/translations.d.ts",
+        "default": "./dist/cjs/translations.js"
+      },
       "types": "./dist/translations.d.ts",
       "default": "./dist/translations.js"
     },
     "./language": {
+      "require": {
+        "types": "./dist/cjs/language.d.ts",
+        "default": "./dist/cjs/language.js"
+      },
       "types": "./dist/language.d.ts",
       "default": "./dist/language.js"
     },
     "./room": {
+      "require": {
+        "types": "./dist/cjs/room.d.ts",
+        "default": "./dist/cjs/room.js"
+      },
       "types": "./dist/room.d.ts",
       "default": "./dist/room.js"
     },
     "./ruby": {
+      "require": {
+        "types": "./dist/cjs/ruby.d.ts",
+        "default": "./dist/cjs/ruby.js"
+      },
       "types": "./dist/ruby.d.ts",
       "default": "./dist/ruby.js"
     },
     "./typeset.css": "./dist/typeset.css"
+  },
+  "typesVersions": {
+    "*": {
+      "action": [
+        "dist/cjs/action.d.ts"
+      ],
+      "files": [
+        "dist/cjs/files.d.ts"
+      ],
+      "vertical": [
+        "dist/cjs/vertical.d.ts"
+      ],
+      "match": [
+        "dist/cjs/match.d.ts"
+      ],
+      "width": [
+        "dist/cjs/width.d.ts"
+      ],
+      "date": [
+        "dist/cjs/date.d.ts"
+      ],
+      "number": [
+        "dist/cjs/number.d.ts"
+      ],
+      "translations": [
+        "dist/cjs/translations.d.ts"
+      ],
+      "language": [
+        "dist/cjs/language.d.ts"
+      ],
+      "room": [
+        "dist/cjs/room.d.ts"
+      ],
+      "ruby": [
+        "dist/cjs/ruby.d.ts"
+      ]
+    }
   },
   "files": [
     "dist",
@@ -67,7 +148,7 @@
     "CHANGELOG.md"
   ],
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/typeset.css dist/typeset.css",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && tsc -p tsconfig.cjs.json && node -e \"require('fs').writeFileSync('dist/cjs/package.json', JSON.stringify({ type: 'commonjs' }) + '\\n')\" && cp src/typeset.css dist/typeset.css",
     "type-check": "tsc --noEmit",
     "test": "node --import tsx --test test/*.test.ts",
     "test:browser": "node --import tsx --test test/browser/*.test.ts",

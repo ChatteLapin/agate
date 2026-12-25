@@ -19,6 +19,7 @@ export interface TranslationCheckOptions {
    * How placeholders are written, when it is not with braces: a pattern (its first group is the name, or the whole match
    * without one), or a function that returns the names in a text. It takes the place of the default. `false` skips the check.
    * Default: `{name}`, `{{name}}`, `%{name}`, `${name}` and ICU messages (`{count, plural, other {# files}}`).
+   * With an ICU library pass `icuPlaceholders`, which also knows that a name in quotes (`'{name}'`) is not filled in.
    */
   placeholders?: RegExp | ((text: string) => Iterable<string>) | false;
   /** Looks for tags that are not closed. Turn it off when the texts are shown as plain text. Default true. */
@@ -27,22 +28,37 @@ export interface TranslationCheckOptions {
 
 // `{{- name}}` is i18next's way of saying that the value is not escaped.
 const NAME = /\s*(?:-\s*)?([\p{L}\p{N}_$][\p{L}\p{N}_$.-]*)\s*([,}])/uy;
-const CHOICE = /\s*(?:plural|select|selectordinal)\s*,/y;
+const CHOICE = /\s*(plural|select|selectordinal)\s*,/y;
 
-/**
- * The names in braces, as `checkTranslations` reads them by default; for adding to them in a reader of your own.
- * In an ICU choice the branches are texts of their own: in `one {item}`, `item` is not a name.
- */
-export function bracePlaceholders(text: string): Set<string> {
+// What an open brace holds: a text, the branches of a choice, or a format such as `{day, date, short}`.
+// A plural is apart from the other choices because `#` stands for the number in its branches.
+type Inside = 'text' | 'pluralText' | 'choice' | 'plural' | 'format';
+
+/** Where the quoted part that starts at `at` ends: its last quote, or the end of the text when it is never closed. */
+function quoteEnd(text: string, at: number): number {
+  for (let i = at + 1; i < text.length; i++) {
+    if (text[i] !== "'") continue;
+    if (text[i + 1] !== "'") return i;
+    i++;
+  }
+  return text.length;
+}
+
+function namesInBraces(text: string, quotes: boolean): Set<string> {
   const names = new Set<string>();
-  // What each open brace holds: a text, the branches of a choice, or a format such as `{day, date, short}`.
-  const open: ('text' | 'choice' | 'format')[] = [];
+  const open: Inside[] = [];
   for (let i = 0; i < text.length; i++) {
+    const inside = open.at(-1) ?? 'text';
+    if (quotes && text[i] === "'") {
+      const next = text[i + 1];
+      if (next === "'") i++;
+      else if (next === '{' || next === '}' || inside === 'format' || (next === '#' && inside === 'pluralText')) i = quoteEnd(text, i);
+      continue;
+    }
     if (text[i] === '}') open.pop();
     if (text[i] !== '{') continue;
-    const inside = open.at(-1) ?? 'text';
-    if (inside !== 'text') {
-      open.push(inside === 'choice' ? 'text' : 'format');
+    if (inside !== 'text' && inside !== 'pluralText') {
+      open.push(inside === 'choice' ? 'text' : inside === 'plural' ? 'pluralText' : 'format');
       continue;
     }
     NAME.lastIndex = i + 1;
@@ -55,9 +71,27 @@ export function bracePlaceholders(text: string): Set<string> {
     i = NAME.lastIndex - 1;
     if (name[2] === '}') continue;
     CHOICE.lastIndex = NAME.lastIndex;
-    open.push(CHOICE.test(text) ? 'choice' : 'format');
+    const choice = CHOICE.exec(text)?.[1];
+    open.push(choice === undefined ? 'format' : choice === 'select' ? 'choice' : 'plural');
   }
   return names;
+}
+
+/**
+ * The names in braces, as `checkTranslations` reads them by default; for adding to them in a reader of your own.
+ * In an ICU choice the branches are texts of their own: in `one {item}`, `item` is not a name.
+ * Quotes mean nothing here: `'{name}'` has a name. For ICU messages see `icuPlaceholders`.
+ */
+export function bracePlaceholders(text: string): Set<string> {
+  return namesInBraces(text, false);
+}
+
+/**
+ * The same for libraries that show ICU messages (FormatJS, Lingui, next-intl …), where a quote before a brace turns the
+ * brace into plain text: `'{name}'` is shown as {name}, never as the value. Pass it as `placeholders`.
+ */
+export function icuPlaceholders(text: string): Set<string> {
+  return namesInBraces(text, true);
 }
 
 function placeholderReader(option: TranslationCheckOptions['placeholders']): ((text: string) => Set<string>) | null {

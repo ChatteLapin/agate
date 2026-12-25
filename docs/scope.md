@@ -31,7 +31,7 @@ The name is an old printer's size of type (see the README). It is about the care
 | Matching text (`/match`) | 0.4 | Makes two texts comparable for search: full and half width, hiragana and katakana, case, spaces. Finds where a query matches, as ranges in the original text, so that combined characters and half-width voiced marks do not shift them. Drawing the highlight is the caller's. No DOM. |
 | Width and truncation (`/width`) | half-width in 0.4; width and truncation next | Text width that counts East Asian wide characters, and cutting text to fit with "…". Making text narrower by turning Latin, digits, signs and katakana half width, for labels of a fixed width. No DOM. |
 | Dates and times (`/date`) | 0.5 | Japanese ways of writing dates, times, ranges and how long ago. The caller gives the time zone and picks the style; the words are Japanese only. |
-| Number and money formats | later | Japanese ways of writing them. No DOM. |
+| Numbers and money (`/number`) | next | Japanese ways of writing numbers, money, percentages and large amounts by 万 and 億. The caller picks the style; the words are Japanese only. No DOM. |
 | Term check | later | Takes a glossary from the caller and reports words translated in more than one way. agate holds no glossary. |
 
 The order follows what products need now. A part is built when a product needs it, but the test for keeping it is the same as for anything here: would we keep it even if nobody used it for a while?

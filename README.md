@@ -10,6 +10,7 @@ Parts that help text reach people: in which language it is shown, how it is set,
 - **`/match`** — comparing text for search: full and half width, hiragana and katakana, case and spaces are folded, and matches come back as ranges in the original text, ready to mark.
 - **`/width`** — fitting text into a fixed width, such as a printed label or a plain-text table: half-width forms first, then measuring, then cutting with "…".
 - **`/date`** — dates and times as people write them in Japanese: 12/24(木) 09:05, 3分前, 12/4(金)〜12/10(木).
+- **`/number`** — numbers and money as people write them in Japanese: ¥1,234, 1,234円, 2億2700万, ▲1,234.
 - **`/typeset.css`** — Japanese and English text set for reading, by one mark: room between lines and letters, tight large headings, line length, line breaks and punctuation.
 
 These are made for the products that use them, and grow with them. They are free to use, but support and answers to issues are not promised.
@@ -137,6 +138,40 @@ formatDuration(5_400_000);            // '1時間30分'
 - Give `now` in tests, and in pages built ahead of time: "this year" and "3分前" depend on it.
 - Sort by `key` or the value, never by the text shown: `10/1` comes before `9/8`.
 - The words are Japanese. For other languages use `Intl.DateTimeFormat`.
+
+## Numbers and money
+
+```ts
+import { numbers } from '@chattelapin/agate/number';
+
+const n = numbers({ fallback: () => '—' }); // make it once and share it
+
+n.number('200.500');                     // '200.5'
+n.money(1234);                           // '¥1,234'
+n.money(-1234, { yen: '円', minus: '▲' }); // '▲1,234円'
+n.money(3470, { currency: 'EUR' });      // '€3,470.00'
+n.percent(0.123);                        // '12.3%'
+n.large(227_000_000);                    // '2億2700万'
+n.largeMoney(227_000_000, { units: 1 }); // '¥2.3億'
+n.money(null);                           // '—'
+```
+
+| | Shows |
+|---|---|
+| `number` | `1,234.5`. Every digit there is, without zeros at the end |
+| `money` | `¥1,234`, `€3,470.00`. Rounded to the currency's own digits; `{ digits: 2 }` for a unit price of ¥12.5 |
+| `percent` | `12.3%`. Takes the ratio, 0.123 |
+| `large` | `2億2700万`, by 万, 億, 兆 and 京, rounded to the last unit shown. `{ units: 1 }` gives `2.3億` |
+| `largeMoney` | `¥2億2700万` |
+| `largeParts`, `largeMoneyParts` | The same in pieces (`sign`, `currency`, `number`, `unit`), to set the units smaller than the digits |
+
+- Style: `digits` is the most digits after the point, `fixed` keeps the zeros at the end, `group` turns the commas on or off (off by default for large amounts), `minus` is `-`, `▲` or `△`, and `plus` marks what is above zero, for differences.
+- Text that is a plain decimal is read as it is, as databases send it (`200.000`), and keeps every digit however long it is.
+- Rounding goes by the digits as written, a half away from zero: 1.005 to two digits is 1.01, where `toFixed` gives 1.00.
+- Rounding moves on to the next unit: 199,999,999 is `2億`, never `1億10000万`. What rounds to zero has no sign.
+- Any other text (`1,234`, `12abc`), `NaN` and infinity are unreadable, not guessed at. Those and empty values show nothing; give `fallback` to show something else.
+- Yen, dollars, euros and pounds have their signs. Other currencies show their code (`CNY 88.00`), as ¥ alone would read as yen.
+- The machine's language changes nothing. For other languages use `Intl.NumberFormat`.
 
 ## Typesetting
 

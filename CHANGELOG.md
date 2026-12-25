@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `/width`: `textWidth`, the width of text in half-width cells (Unicode 17), and `truncate`, cutting text to fit with "…" without splitting a character.
+- `/number`: numbers and money as people write them in Japanese. `numbers()` gives `number` (1,234.5), `money` (¥1,234, 1,234円, €3,470.00), `percent` (12.3%), `large` and `largeMoney` (2億2700万, 2.3億), whole or in pieces. Decimal text from a database is read as it is and keeps every digit.
 - `/date`: `year` also takes a number: the year is left out when it is that one, for a page about a chosen year.
 
 ## 0.5.0 (2026-12-24)

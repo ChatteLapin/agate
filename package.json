@@ -38,6 +38,10 @@
       "types": "./dist/date.d.ts",
       "default": "./dist/date.js"
     },
+    "./number": {
+      "types": "./dist/number.d.ts",
+      "default": "./dist/number.js"
+    },
     "./typeset.css": "./dist/typeset.css"
   },
   "files": [

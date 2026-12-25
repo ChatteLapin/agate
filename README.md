@@ -22,7 +22,7 @@ These are made for the products that use them, and grow with them. They are free
 ## Install
 
 ```bash
-npm install https://codeload.github.com/ChatteLapin/agate/tar.gz/refs/tags/v0.6.0
+npm install https://codeload.github.com/ChatteLapin/agate/tar.gz/refs/tags/v0.7.0
 ```
 
 ES modules with types. Not on npm.
@@ -86,11 +86,12 @@ searchVariants('ｶﾀｶﾅ');            // ['カタカナ', 'かたかな']
 ## Width
 
 ```ts
-import { textWidth, toHalfWidth, truncate } from '@chattelapin/agate/width';
+import { clip, textWidth, toHalfWidth, truncate } from '@chattelapin/agate/width';
 
 toHalfWidth('ＡＢＣ　カタカナ・ガ'); // 'ABC ｶﾀｶﾅ･ｶﾞ'
 textWidth('漢字ABC');              // 7
 truncate('漢字かなカナ', 9);        // '漢字かな…'
+clip('了解👍👍', 5);                 // '了解👍…'
 ```
 
 `toHalfWidth(text)` narrows without losing anything:
@@ -106,7 +107,12 @@ truncate('漢字かなカナ', 9);        // '漢字かな…'
 - Characters like `…` `①` `○` `→` are full width in most Japanese fonts and narrow elsewhere (Unicode calls them ambiguous; some accented letters such as `é` are among them). They count as 1; pass `{ ambiguous: 'wide' }` when the place shows them full width.
 - `truncate` never splits a character (`ｶﾞ`, a letter with its marks, a joined emoji), and drops spaces before the ellipsis, so the result can be narrower than asked, never wider. The ellipsis counts too. Change it with `{ ellipsis: '...' }`, or cut without one with `''`.
 - One line at a time: a line break has no width.
-- Limits given in characters or bytes are something else. Do not use this for the length of a database column.
+- Limits given in characters or bytes are something else: use `clip`.
+
+`clip(text, max)` cuts to a length limit, such as that of a message, a title or a database column. Like `truncate`, it never splits a character, where `slice` can leave half an emoji.
+
+- `unit` says what the limit counts: `'utf16'` (the default, as `text.length` and `maxlength` do), `'codepoint'`, `'byte'` (UTF-8) or `'grapheme'` (characters as people see them).
+- Not sure what a service counts? Text cut with the default is also within the same limit in code points or graphemes. Only a limit in bytes needs its own unit.
 
 ## Dates and times
 
@@ -165,7 +171,7 @@ n.money(null);                           // '—'
 | `number` | `1,234.5`. Every digit there is, without zeros at the end |
 | `money` | `¥1,234`, `€3,470.00`. Rounded to the currency's own digits; `{ digits: 2 }` for a unit price of ¥12.5 |
 | `percent` | `12.3%`. Takes the ratio, 0.123 |
-| `large` | `2億2700万`, by 万, 億, 兆 and 京, rounded to the last unit shown. `{ units: 1 }` gives `2.3億` |
+| `large` | `2億2700万`, by 万, 億, 兆 and 京, rounded to the last unit shown. `{ units: 1 }` gives `2.3億`, and `{ smallest: '万' }` shows nothing below 万 (`1万` for 12,345) |
 | `largeMoney` | `¥2億2700万` |
 | `largeParts`, `largeMoneyParts` | The same in pieces (`sign`, `currency`, `number`, `unit`), to set the units smaller than the digits |
 

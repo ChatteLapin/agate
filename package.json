@@ -42,6 +42,10 @@
       "types": "./dist/number.d.ts",
       "default": "./dist/number.js"
     },
+    "./translations": {
+      "types": "./dist/translations.d.ts",
+      "default": "./dist/translations.js"
+    },
     "./typeset.css": "./dist/typeset.css"
   },
   "files": [

@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 (2026-12-25)
 
 - `/number`: `smallest` for large amounts, the smallest unit to show: with `万`, 12,345 is 1万, and an amount that does not reach the unit is shown whole.
+- `/width`: `clip`, cutting text to a length limit (UTF-16 units, code points, UTF-8 bytes or graphemes) with "…", without splitting a character.
 
 ## 0.6.0 (2026-12-25)
 

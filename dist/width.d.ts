@@ -33,3 +33,21 @@ export declare function textWidth(text: string, options?: WidthOptions): number;
  * Where not even the ellipsis fits, the text is cut without it.
  */
 export declare function truncate(text: string, maxWidth: number, options?: TruncateOptions): string;
+export interface ClipOptions {
+    /**
+     * What the limit counts.
+     * `'utf16'` (the default): as `text.length` and the `maxlength` of an input do.
+     * `'codepoint'`: Unicode characters, as many databases count a text column.
+     * `'byte'`: bytes of UTF-8.
+     * `'grapheme'`: characters as people see them; one can be many of the others.
+     */
+    unit?: 'utf16' | 'codepoint' | 'byte' | 'grapheme';
+    /** Put where the text was cut. `'…'` by default; `''` for none. It counts too. */
+    ellipsis?: string;
+}
+/**
+ * Cuts text to a length limit, such as that of a message or a field, with "…" where it was cut. Text that fits comes back as it is.
+ * Unlike `slice`, it never splits a character: half an emoji is broken text, which some places refuse.
+ * The result can be shorter than `max`, never longer. Where not even the ellipsis fits, the text is cut without it.
+ */
+export declare function clip(text: string, max: number, options?: ClipOptions): string;

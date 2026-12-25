@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `/width`: `clip`, cutting text to a length limit (UTF-16 units, code points, UTF-8 bytes or graphemes) with "…", without splitting a character.
+
 ## 0.6.0 (2026-12-25)
 
 - `/width`: `textWidth`, the width of text in half-width cells (Unicode 17), and `truncate`, cutting text to fit with "…" without splitting a character.

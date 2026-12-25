@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { textWidth, toHalfWidth, truncate } from '../src/width.js';
+import { clip, textWidth, toHalfWidth, truncate } from '../src/width.js';
 
 test('toHalfWidth: letters, digits, symbols and the space', () => {
   assert.equal(toHalfWidth('ＡＢＣ　１２３！＠～'), 'ABC 123!@~');
@@ -105,4 +105,49 @@ test('truncate: for any text and width, it fits and starts like the original', (
       assert.ok(out === text || text.startsWith(out.replace(/…$/, '')), `${max}: ${out}`);
     }
   }
+});
+
+test('clip: a limit in the unit asked for', () => {
+  assert.equal(clip('漢字かな', 4), '漢字かな');
+  assert.equal(clip('漢字かなカナ', 4), '漢字か…');
+  assert.equal(clip('漢字かな', 9, { unit: 'byte' }), '漢字…');
+  assert.equal(clip('漢字かな', 3, { ellipsis: '' }), '漢字か');
+  assert.equal(clip('hello world', 7), 'hello…');
+  assert.equal(clip('👍👍👍', 4), '👍…');
+  assert.equal(clip('👍👍👍', 3, { unit: 'codepoint' }), '👍👍👍');
+  assert.equal(clip('👨‍👩‍👧👨‍👩‍👧', 2, { unit: 'grapheme' }), '👨‍👩‍👧👨‍👩‍👧');
+  assert.equal(clip('👨‍👩‍👧👨‍👩‍👧', 10), '👨‍👩‍👧…');
+});
+
+test('clip: small limits, limits that make no sense, and unknown units', () => {
+  assert.equal(clip('👍👍', 1), '…');
+  assert.equal(clip('漢字', 2, { unit: 'byte' }), '');
+  assert.equal(clip('abc', 2, { ellipsis: '...' }), 'ab');
+  assert.equal(clip('長い文', Infinity), '長い文');
+  for (const max of [0, -1, NaN]) assert.equal(clip('abc', max), '');
+  for (const unit of ['char', 'toString']) assert.throws(() => clip('abc', 1, { unit: unit as 'byte' }), RangeError);
+});
+
+test('clip: for any text and limit, it fits, starts like the original and breaks nothing', () => {
+  const text = 'A4 漢字ｶﾞ👍🏽e\u0301①🇯🇵 かな👨‍👩‍👧…end';
+  const sizes = {
+    utf16: (t: string) => t.length,
+    codepoint: (t: string) => [...t].length,
+    byte: (t: string) => new TextEncoder().encode(t).length,
+  };
+  for (const unit of ['utf16', 'codepoint', 'byte'] as const) {
+    for (let max = 0; max <= 90; max += 1) {
+      const out = clip(text, max, { unit });
+      assert.ok(sizes[unit](out) <= max, `${unit} ${max}: ${out}`);
+      assert.ok(out === text || text.startsWith(out.replace(/…$/, '')), `${unit} ${max}: ${out}`);
+      assert.equal(out, new TextDecoder().decode(new TextEncoder().encode(out)));
+    }
+    assert.equal(clip(text, sizes[unit](text), { unit }), text);
+  }
+});
+
+test('clip: a very long text is read only as far as it is kept', () => {
+  const start = performance.now();
+  assert.equal(clip('漢'.repeat(5_000_000), 5), '漢漢漢漢…');
+  assert.ok(performance.now() - start < 1000);
 });

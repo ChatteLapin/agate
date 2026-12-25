@@ -129,6 +129,26 @@ export function textWidth(text: string, options: WidthOptions = {}): number {
   return width;
 }
 
+/** Cuts at the end of a character, so that the text and the ellipsis measure no more than `max`. Stops reading where the text no longer fits. */
+function cutToFit(text: string, max: number, wanted: string, measure: (grapheme: string) => number): string {
+  if (!(max > 0)) return '';
+  let wantedSize = 0;
+  for (const g of graphemes(wanted)) wantedSize += measure(g);
+  const ellipsis = wantedSize <= max ? wanted : '';
+  const room = ellipsis ? max - wantedSize : max;
+
+  let size = 0;
+  let end = 0;
+  let cut = 0; // the end of what fits beside the ellipsis
+  for (const g of graphemes(text)) {
+    size += measure(g);
+    if (size > max) return ellipsis ? text.slice(0, cut).trimEnd() + ellipsis : text.slice(0, cut);
+    end += g.length;
+    if (size <= room) cut = end;
+  }
+  return text;
+}
+
 /**
  * Cuts text to fit `maxWidth` half-width cells, with "…" where it was cut. Text that fits comes back as it is.
  * A character is never split, and spaces before the ellipsis are dropped,
@@ -136,21 +156,44 @@ export function textWidth(text: string, options: WidthOptions = {}): number {
  * Where not even the ellipsis fits, the text is cut without it.
  */
 export function truncate(text: string, maxWidth: number, options: TruncateOptions = {}): string {
-  if (!(maxWidth > 0)) return '';
   const wideAmbiguous = options.ambiguous === 'wide';
-  const wanted = options.ellipsis ?? '…';
-  const wantedWidth = textWidth(wanted, options);
-  const ellipsis = wantedWidth <= maxWidth ? wanted : '';
-  const room = ellipsis ? maxWidth - wantedWidth : maxWidth;
+  return cutToFit(text, maxWidth, options.ellipsis ?? '…', (g) => graphemeWidth(g, wideAmbiguous));
+}
 
-  let width = 0;
-  let end = 0;
-  let cut = 0; // the end of what fits beside the ellipsis
-  for (const g of graphemes(text)) {
-    width += graphemeWidth(g, wideAmbiguous);
-    if (width > maxWidth) return ellipsis ? text.slice(0, cut).trimEnd() + ellipsis : text.slice(0, cut);
-    end += g.length;
-    if (width <= room) cut = end;
-  }
-  return text;
+export interface ClipOptions {
+  /**
+   * What the limit counts.
+   * `'utf16'` (the default): as `text.length` and the `maxlength` of an input do.
+   * `'codepoint'`: Unicode characters, as many databases count a text column.
+   * `'byte'`: bytes of UTF-8.
+   * `'grapheme'`: characters as people see them; one can be many of the others.
+   */
+  unit?: 'utf16' | 'codepoint' | 'byte' | 'grapheme';
+  /** Put where the text was cut. `'…'` by default; `''` for none. It counts too. */
+  ellipsis?: string;
+}
+
+const COUNT: Record<NonNullable<ClipOptions['unit']>, (grapheme: string) => number> = {
+  utf16: (g) => g.length,
+  codepoint: (g) => [...g].length,
+  byte: (g) => {
+    let bytes = 0;
+    for (const c of g) {
+      const code = c.codePointAt(0)!;
+      bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+    }
+    return bytes;
+  },
+  grapheme: () => 1,
+};
+
+/**
+ * Cuts text to a length limit, such as that of a message or a field, with "…" where it was cut. Text that fits comes back as it is.
+ * Unlike `slice`, it never splits a character: half an emoji is broken text, which some places refuse.
+ * The result can be shorter than `max`, never longer. Where not even the ellipsis fits, the text is cut without it.
+ */
+export function clip(text: string, max: number, options: ClipOptions = {}): string {
+  const measure = Object.hasOwn(COUNT, options.unit ?? 'utf16') ? COUNT[options.unit ?? 'utf16'] : undefined;
+  if (!measure) throw new RangeError('unit must be utf16, codepoint, byte or grapheme');
+  return cutToFit(text, max, options.ellipsis ?? '…', measure);
 }

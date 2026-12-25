@@ -10,6 +10,7 @@ Parts that help text reach people: in which language it is shown, how it is set,
 - **`/match`** — comparing text for search: full and half width, hiragana and katakana, case and spaces are folded, and matches come back as ranges in the original text, ready to mark.
 - **`/width`** — narrowing text for a fixed width, such as a printed label: half-width forms before cutting anything.
 - **`/date`** — dates and times as people write them in Japanese: 12/24(木) 09:05, 3分前, 12/4(金)〜12/10(木).
+- **`/ruby`** — readings over the characters they belong to, however your texts mark them.
 - **`/typeset.css`** — Japanese and English text set for reading, by one mark: room between lines and letters, tight large headings, line length, line breaks and punctuation.
 
 These are made for the products that use them, and grow with them. They are free to use, but support and answers to issues are not promised.
@@ -125,6 +126,39 @@ formatDuration(5_400_000);            // '1時間30分'
 - Give `now` in tests, and in pages built ahead of time: "this year" and "3分前" depend on it.
 - Sort by `key` or the value, never by the text shown: `10/1` comes before `9/8`.
 - The words are Japanese. For other languages use `Intl.DateTimeFormat`.
+
+## Ruby
+
+```ts
+import { rubyCss, rubyHtml, rubyText } from '@chattelapin/agate/ruby';
+
+const marks = /\{([^{}|]+)\|([^{}]+)\}/; // {活字|かつじ}
+
+const page = `<style>${rubyCss}</style><p>${rubyHtml('{活字|かつじ}を{組|く}む', marks)}</p>`;
+rubyText('{活字|かつじ}を{組|く}む', marks); // '活字を組む', for a title, an alt or a search
+```
+
+There is no default for the marks, since every product has its own. Give a pattern: the first group that matched is the text, the second the reading. With more than one way of marking, separate them with `|`:
+
+```ts
+/｜([^《》]+)《([^《》]+)》|((?:[\p{Script=Han}々〆ヶ]\p{Variation_Selector}*)+)《([^《》]+)》/u // ｜お茶《おちゃ》 and 活字《かつじ》
+```
+
+A function that returns runs, `[{ text, ruby }]`, does what a pattern cannot. With a list as `ruby`, each character gets its own reading and a line can break between them:
+
+```ts
+import { rubyRuns } from '@chattelapin/agate/ruby';
+
+const perCharacter = (text: string) => rubyRuns(text, /\{([^{}|]+)\|([^{}]+)\}/)
+  .map((run) => (typeof run.ruby === 'string' && run.ruby.includes('|') ? { ...run, ruby: run.ruby.split('|') } : run)); // {活字|かつ|じ}
+```
+
+- `rubyHtml` takes plain text and returns escaped HTML. Do not escape the text first.
+- In vertical text, `rubyHtml(text, marks, { html: verticalHtml })` sets the letters and digits as well. It sees the text in the pieces that ruby cuts it into, so a half-width bracket right beside ruby gets no room: use full-width ones there. Give a number one reading, not one for each digit.
+- A reading of a whole word keeps the word on one line. For a long one, give each character its own.
+- Copying gives the text without the readings. To have them copied too, leave `rubyCss` out.
+- Lines stay evenly apart from a `line-height` of about 1.7. Below that a line with ruby is a little taller than the others.
+- Screen readers differ: some read both the text and the reading.
 
 ## Typesetting
 

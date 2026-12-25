@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `/date`: `year` also takes a number: the year is left out when it is that one, for a page about a chosen year.
+- `/ruby`: `rubyHtml` draws readings over the characters they belong to, for a whole word or for each character. How they are marked in the text is given by the caller. `rubyText` gives the text without them, and copying leaves them out.
 
 ## 0.5.0 (2026-12-24)
 

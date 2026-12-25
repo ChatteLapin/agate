@@ -38,6 +38,10 @@
       "types": "./dist/date.d.ts",
       "default": "./dist/date.js"
     },
+    "./ruby": {
+      "types": "./dist/ruby.d.ts",
+      "default": "./dist/ruby.js"
+    },
     "./typeset.css": "./dist/typeset.css"
   },
   "files": [

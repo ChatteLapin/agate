@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `/translations`: `icuPlaceholders`, for libraries that show ICU messages: a name in quotes (`'{name}'`) is plain text there, so it does not count as a placeholder.
+
 ## 0.8.0 (2026-12-25)
 
 - Every part also comes as CommonJS: `require` works, and TypeScript finds the types from a CommonJS project (`moduleResolution` `node10` or `node16`).

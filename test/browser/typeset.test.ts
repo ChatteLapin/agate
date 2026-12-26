@@ -62,6 +62,27 @@ test('a knob set further out reaches marks nested inside', async () => {
   await page.close();
 });
 
+// Chromium on Linux rounds the letters of a web font to whole pixels, so some gaps open and others close
+// (seen on the words of a small poster). Installed fonts are not rounded, so the test brings a font of its own:
+// made for it, only boxes, "i" 0.334em wide and "n" 0.642em.
+const BOXES = 'd09GMgABAAAAAAE4AAoAAAAAAqwAAADwAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAPApQTAE2AiQDDAsIAAQgBVoHKBvvAQCeB7bzpITGj26lkP6RQTz8/32/fc65jSM/vNxsgaTTwF80wKjlGUTUjD/tvW3oW57tFQSdPod0wqAKSnoekIKkfOP0p8UGokUGXQa09VofcMGdh0R0pug4ZxdV/AYzGkkAT0dhoiuowRsAYACJwrYS2NZ0zGpCmuhxJNeOL2MBgAKzKCxjDdBACNFaW6qVBC7FtezTV0j/sJcGgeD4+crj2n/zVZ/wcd7f0dvJm4CSIKhhPCGfdD0DAAAqpnooWu0JlCZAAgCgORIgzCBAmjOjRFsQFi13T6t2D/f0qdQH2PKVw5XhmdKGjIudMQAA';
+test('letters of a web font are not rounded to whole pixels, in any language', async () => {
+  for (const lang of ['en', 'ja']) {
+    const page = await open(
+      '<div data-agate-typeset="prose"><p><span id="i">iiiiiiiiii</span> <span id="n">nnnnnnnnnn</span></p></div>',
+      `@font-face{font-family:Boxes;src:url(data:font/woff2;base64,${BOXES})} span{font:13px Boxes;letter-spacing:0}`,
+      lang,
+    );
+    const [i, n] = await page.evaluate(async () => {
+      await document.fonts.load('13px Boxes', 'in');
+      return ['#i', '#n'].map((s) => document.querySelector(s)!.getBoundingClientRect().width);
+    });
+    near(i!, 10 * 0.334 * 13, `${lang}: ten narrow letters`);
+    near(n!, 10 * 0.642 * 13, `${lang}: ten wide letters`);
+    await page.close();
+  }
+});
+
 test('English gets its own room and measure', async () => {
   const page = await open('<div data-agate-typeset="prose"><p id="p">Body text</p></div>', '', 'en');
   near(px(await style(page, '#p', 'line-height')), 1.6 * 16, 'line-height');

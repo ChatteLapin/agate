@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `typeset.css`: letters keep their true width (`text-rendering: geometricPrecision`). Chromium on Linux rounded the letters of web fonts to whole pixels, and the gaps between them came out uneven, most visibly in English at small sizes. Lines may break at a different place there.
+
 ## 0.9.0 (2026-12-25)
 
 - `/translations`: `icuPlaceholders`, for libraries that show ICU messages: a name in quotes (`'{name}'`) is plain text there, so it does not count as a placeholder.

@@ -12,7 +12,9 @@ export type TranslationProblem =
   /** The placeholders are not those of `comparedTo`: some are left out (`missing`), some are not known there (`extra`). */
   | { kind: 'placeholders'; language: string; key: string; comparedTo: string; missing: string[]; extra: string[] }
   /** Tags without a partner, as `<b>` (never closed) or `</b>` (never opened). */
-  | { kind: 'markup'; language: string; key: string; tags: string[] };
+  | { kind: 'markup'; language: string; key: string; tags: string[] }
+  /** Letters that belong to another of the languages, as `保存` in an English text: probably never translated. */
+  | { kind: 'letters'; language: string; key: string; letters: string[] };
 
 export interface TranslationCheckOptions {
   /**
@@ -24,6 +26,11 @@ export interface TranslationCheckOptions {
   placeholders?: RegExp | ((text: string) => Iterable<string>) | false;
   /** Looks for tags that are not closed. Turn it off when the texts are shown as plain text. Default true. */
   markup?: boolean;
+  /**
+   * Looks for letters of the other languages. Latin letters are fine everywhere, and so are letters that none of the other
+   * languages uses. A language whose name is not a BCP 47 tag (`ja`, `zh-Hant`) is left out. Default true.
+   */
+  letters?: boolean;
 }
 
 // `{{- name}}` is i18next's way of saying that the value is not escaped.
@@ -132,6 +139,41 @@ function unpairedTags(text: string): string[] {
   return found.sort((a, b) => a.at - b.at).map(({ tag }) => tag);
 }
 
+const SCRIPTS: Readonly<Record<string, readonly string[]>> = {
+  Jpan: ['Han', 'Hiragana', 'Katakana'],
+  Hans: ['Han'],
+  Hant: ['Han'],
+  Kore: ['Hangul'], // Chinese characters are allowed in Korean, but hardly found in a product
+  Latn: [], // names, units and codes are written in it everywhere
+};
+
+/** The scripts a language is written in; null when its name says nothing. */
+function scriptsOf(language: string): readonly string[] | null {
+  try {
+    const { script } = new Intl.Locale(language).maximize();
+    if (script === undefined) return null;
+    if (!SCRIPTS[script]) new RegExp(`\\p{Script=${script}}`, 'u'); // throws on one without letters of its own, such as `Latf`
+    return SCRIPTS[script] ?? [script];
+  } catch {
+    return null;
+  }
+}
+
+/** For each language, a pattern for the letters that others of the languages use and it does not. */
+function foreignLetters(languages: readonly string[]): Map<string, RegExp> {
+  const scripts = new Map(languages.map((language) => [language, scriptsOf(language)]));
+  const used = new Set([...scripts.values()].flatMap((own) => own ?? []));
+  const patterns = new Map<string, RegExp>();
+  for (const [language, own] of scripts) {
+    const others = own && [...used].filter((script) => !own.includes(script));
+    if (!others?.length) continue;
+    const letters = others.map((script) => `\\p{Script=${script}}`).join('');
+    // The long vowel mark belongs to no script of its own.
+    patterns.set(language, new RegExp(`[${letters}][${letters}\\p{M}ー]*`, 'gu'));
+  }
+  return patterns;
+}
+
 /** Not by comparing with `Object.prototype`: test runners hand over objects made in another realm. */
 function isPlain(value: object): boolean {
   const proto: unknown = Object.getPrototypeOf(value);
@@ -167,6 +209,7 @@ export function checkTranslations(
     flatten(texts, '', values, new Set());
     return { language, values };
   });
+  const foreign = options.letters === false ? new Map<string, RegExp>() : foreignLetters(Object.keys(languages));
   const keys = new Set(all.flatMap(({ values }) => [...values.keys()]));
   const problems: TranslationProblem[] = [];
   const isEmpty = (value: unknown) => typeof value === 'string' && value.trim() === '';
@@ -185,8 +228,8 @@ export function checkTranslations(
         if (filled) problems.push({ kind: 'empty', language, key });
         continue;
       }
-      if (placeholdersOf) {
-        const names = placeholdersOf(value);
+      const names = placeholdersOf?.(value);
+      if (names) {
         if (!first) {
           first = { language, names };
         } else {
@@ -199,6 +242,12 @@ export function checkTranslations(
       if (options.markup !== false) {
         const tags = unpairedTags(value);
         if (tags.length) problems.push({ kind: 'markup', language, key, tags });
+      }
+      const pattern = foreign.get(language);
+      if (pattern) {
+        // The name of a placeholder is never shown.
+        const letters = [...new Set(value.match(pattern))].filter((run) => !names?.has(run));
+        if (letters.length) problems.push({ kind: 'letters', language, key, letters });
       }
     }
   }

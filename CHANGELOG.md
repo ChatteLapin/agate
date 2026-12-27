@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.0 (2026-12-27)
+
+- `/translations`: `checkTranslations` also reports letters that belong to another of the languages (`kind: 'letters'`), as 保存 left in an English text. Latin letters are fine everywhere. A test that expects `[]` may find something new: texts that are right as they are can be filtered out by key, and `{ letters: false }` turns the check off.
+
 ## 0.9.1 (2026-12-27)
 
 - `typeset.css`: letters keep their true width (`text-rendering: geometricPrecision`). Chromium on Linux rounded the letters of web fonts to whole pixels, and the gaps between them came out uneven, most visibly in English at small sizes. Lines may break at a different place there.

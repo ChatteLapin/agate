@@ -6,7 +6,7 @@ import { bracePlaceholders, checkTranslations, icuPlaceholders, type Translation
 /** The problems of one text and its translation, without the parts that are always the same. */
 const pair = (ja: string, en: string, options?: TranslationCheckOptions) =>
   checkTranslations({ ja: { text: ja }, en: { text: en } }, options).map((p) =>
-    p.kind === 'placeholders' ? { missing: p.missing, extra: p.extra } : p.kind === 'markup' ? { [p.language]: p.tags } : p.kind);
+    p.kind === 'placeholders' ? { missing: p.missing, extra: p.extra } : p.kind === 'markup' ? { [p.language]: p.tags } : p.kind === 'letters' ? { [p.language]: p.letters } : p.kind);
 
 test('the example in the README', () => {
   const problems = checkTranslations({
@@ -137,4 +137,27 @@ test('long texts take no longer than their length', () => {
   for (const text of ['{', '{a, ', '{a,plural,', '<a ', '<a "', `<a '"`, '<b>', '</b>', '<b></i>', '{ '.repeat(3)]) pair(text.repeat(n), '');
   for (const text of ["'", "'{", "'{'", "{a,b,'"]) icuPlaceholders(text.repeat(n));
   assert.ok(performance.now() - started < 5_000);
+});
+
+test('letters of another language: a text that was not translated', () => {
+  const problems = checkTranslations({
+    ja: { save: '保存', open: 'ファイルを開く', menu: 'メニュー', ok: 'OK', hello: '{名前}さん、AI とチャット', tab: 'タブ' },
+    en: { save: '保存', open: 'Open the ファイル or ファイル', menu: 'Menu', ok: 'OK', hello: 'Hello {名前}, chat with AI (α, 100 µm, é, 「」)', tab: 'Tab' },
+    ko: { save: '저장', open: '파일 열기', menu: 'メニュー', ok: 'OK', hello: '{名前}님, AI와 채팅', tab: '保存 탭' },
+    'zh-Hans': { save: '保存', open: '打开文件', menu: '메뉴', ok: 'OK', hello: '{名前}，与 AI 聊天', tab: 'タブ' },
+  });
+  assert.deepEqual(problems, [
+    { kind: 'letters', language: 'en', key: 'save', letters: ['保存'] },
+    { kind: 'letters', language: 'en', key: 'open', letters: ['ファイル'] },
+    { kind: 'letters', language: 'ko', key: 'menu', letters: ['メニュー'] },
+    { kind: 'letters', language: 'zh-Hans', key: 'menu', letters: ['메뉴'] },
+    { kind: 'letters', language: 'ko', key: 'tab', letters: ['保存'] },
+    { kind: 'letters', language: 'zh-Hans', key: 'tab', letters: ['タブ'] },
+  ]);
+  assert.deepEqual(pair('保存', '保存', { letters: false }), []);
+  // Only letters of the languages that are there, and only when their names tell which they are.
+  assert.deepEqual(checkTranslations({ en: { a: 'a 保存' }, fr: { a: 'a' } }), []);
+  assert.deepEqual(checkTranslations({ japanese: { a: '保存' }, english: { a: '保存' } }), []);
+  assert.deepEqual(checkTranslations({ ja: { a: '保存' }, 'de-Latf': { a: '保存' } }), []);
+  assert.deepEqual(checkTranslations({ ru: { a: 'Сохранить' }, 'sr-Latn': { a: 'Сачувај' }, sr: { a: 'Сачувај' } }).map((p) => p.language), ['sr-Latn']);
 });

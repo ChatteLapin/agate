@@ -11,7 +11,7 @@ Parts that help text reach people: in which language it is shown, how it is set,
 - **`/width`** — fitting text into a fixed width, such as a printed label or a plain-text table: half-width forms first, then measuring, then cutting with "…".
 - **`/date`** — dates and times as people write them in Japanese: 12/24(木) 09:05, 3分前, 12/4(金)〜12/10(木).
 - **`/number`** — numbers and money as people write them in Japanese: ¥1,234, 1,234円, 2億2700万, ▲1,234.
-- **`/translations`** — checking that the languages of a product match: missing keys, placeholders that differ, tags left open.
+- **`/translations`** — checking that the languages of a product match: missing keys, placeholders that differ, tags left open, letters of another language left in.
 - **`/language`** — which language to show: a saved choice, then the browser, then a default, with `<html lang>` kept in step.
 - **`/room`** — a label or heading as large as its longest version, so nothing jumps when the language or the state changes.
 - **`/ruby`** — readings over the characters they belong to, however your texts mark them.
@@ -22,7 +22,7 @@ These are made for the products that use them, and grow with them. They are free
 ## Install
 
 ```bash
-npm install https://codeload.github.com/ChatteLapin/agate/tar.gz/refs/tags/v0.9.1
+npm install https://codeload.github.com/ChatteLapin/agate/tar.gz/refs/tags/v0.10.0
 ```
 
 ES modules and CommonJS, both with types, so a CommonJS server or Jest can use every part too. Not on npm.
@@ -204,6 +204,7 @@ In a test it is one line: `assert.deepEqual(checkTranslations({ ja, en }), [])`.
 - Load the dictionaries yourself; any format will do once it is an object. Nested and flat ones are the same (`page.title`), and there can be any number of languages.
 - Also reported: `empty`, a text left blank while another language has one. Null counts as missing.
 - Put the language you write in first: the placeholders of the others are compared to it.
+- Letters of another of the languages are reported too: `{ kind: 'letters', language: 'en', key: 'save', letters: ['保存'] }`, usually a text that was never translated. Latin letters are fine in every language. Korean with Chinese characters is reported when Japanese or Chinese is there. Where they belong, such as the name of a language in its own letters (`日本語`), filter by key, or turn it off with `{ letters: false }`. It needs the languages to be named by their tags (`ja`, `en`, `zh-Hant`).
 - Placeholders are read as `{name}`, `{{name}}`, `%{name}`, `${name}` and ICU messages (`{count, plural, one {# file} other {# files}}`). They are compared by name; the order and how often are free. i18next's `$t(key)` is not read.
 - With a library that shows ICU messages (FormatJS, Lingui, next-intl), pass `{ placeholders: icuPlaceholders }`. There `'{name}'` in quotes is shown as {name}, not as the value, and is easy to write by accident; a translation that does so is reported. A quote that is never closed hides everything after it, as in ICU itself; some libraries show it as a plain quote. The default takes quotes as plain characters, as i18next does.
 - Written in another way: `{ placeholders: /%\d\$s/ }`, or a function that returns the names. It takes the place of the default; to add to it, call `bracePlaceholders`. This checks that the tags match across languages too: `{ placeholders: (text) => [...bracePlaceholders(text), ...(text.match(/<\w+/g) ?? [])] }`.

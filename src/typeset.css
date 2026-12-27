@@ -24,6 +24,7 @@
     --agate-default-measure: 38em;
     line-break: strict;             /* no small kana or ー at the start of a line */
     font-kerning: normal;
+    text-rendering: geometricPrecision; /* Chromium on Linux rounds web font letters to whole pixels, and the gaps come out uneven */
     text-autospace: normal;         /* a little room between Japanese and Latin, without typing a space */
     text-spacing-trim: normal;      /* close up runs of brackets and punctuation */
     hanging-punctuation: allow-end; /* 、。 at the end of a line may hang outside (where supported) */

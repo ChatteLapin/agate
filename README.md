@@ -341,6 +341,7 @@ The parts are set by what the elements mean, so semantic HTML gets the most out 
 | | What it does |
 |---|---|
 | Lines and letters | Room from the size of the type: more for small type, less for large |
+| Gaps between letters | Even: letters of web fonts keep their true width where the browser would round it to whole pixels (Chromium on Linux) |
 | Large headings | Set tight to the shapes of kana, broken where the meaning breaks, lines balanced |
 | Line length | Up to 38 characters in Japanese, 33em in English |
 | Japanese and Latin | A little room between them, without typing a space |

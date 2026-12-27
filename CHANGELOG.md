@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.0 (2026-12-27)
+
+- `/date`: English and Korean, by `language: 'en'` or `'ko'` in `dates()` and `formatDuration()`: `Thu, Dec 24, 09:05`, `3 minutes ago`, `Fri, Dec 4 – Thu, Dec 10`, `1h 30m`. Japanese stays the default and is unchanged.
+
 ## 0.10.0 (2026-12-27)
 
 - `/translations`: `checkTranslations` also reports letters that belong to another of the languages (`kind: 'letters'`), as 保存 left in an English text. Latin letters are fine everywhere. A test that expects `[]` may find something new: texts that are right as they are can be filtered out by key, and `{ letters: false }` turns the check off.

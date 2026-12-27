@@ -1,10 +1,72 @@
 "use strict";
-// Dates and times as people write them in Japanese. No DOM needed.
+// Dates and times as people write them in Japanese, English and Korean. No DOM needed.
 // The time zone is always given, so a phone abroad, a server in UTC and a test show the same text.
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.dates = dates;
 exports.formatDuration = formatDuration;
-const WEEKDAYS = '日月火水木金土';
+const numeric = (year, month, day, weekday, plain) => {
+    const date = `${year === null ? '' : `${year}/`}${month}/${day}`;
+    return weekday === null ? date : plain ? `${date} ${weekday}` : `${date}(${weekday})`;
+};
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const JA_UNITS = { minute: '分', hour: '時間', day: '日', month: 'か月', year: '年' };
+const KO_UNITS = { minute: '분', hour: '시간', day: '일', month: '개월', year: '년' };
+// Not from Intl: its wording changes between engines and versions, so a server and a browser would not agree.
+const WORDS = {
+    ja: {
+        weekdays: [...'日月火水木金土'],
+        date: numeric,
+        beforeTime: ' ',
+        to: '〜',
+        open: '〜',
+        yearLast: false,
+        justNow: 'たった今',
+        soon: 'まもなく',
+        yesterday: '昨日',
+        today: '今日',
+        tomorrow: '明日',
+        away: (count, unit, past) => `${count}${JA_UNITS[unit]}${past ? '前' : '後'}`,
+        duration: (h, m) => `${h ? `${h}時間` : ''}${m || !h ? `${m}分` : ''}`,
+    },
+    en: {
+        weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+        date: (year, month, day, weekday, plain) => `${weekday === null ? '' : `${weekday}${plain ? ' ' : ', '}`}${MONTHS[month - 1]} ${day}${year === null ? '' : `, ${year}`}`,
+        beforeTime: ', ',
+        to: ' – ',
+        open: '–',
+        yearLast: true,
+        justNow: 'just now',
+        soon: 'in a moment',
+        yesterday: 'yesterday',
+        today: 'today',
+        tomorrow: 'tomorrow',
+        away: (count, unit, past) => {
+            const length = `${count} ${unit}${count === 1 ? '' : 's'}`;
+            return past ? `${length} ago` : `in ${length}`;
+        },
+        duration: (h, m) => [h ? `${h}h` : '', m || !h ? `${m}m` : ''].filter(Boolean).join(' '),
+    },
+    ko: {
+        weekdays: [...'일월화수목금토'],
+        date: numeric,
+        beforeTime: ' ',
+        to: '~',
+        open: '~',
+        yearLast: false,
+        justNow: '방금 전',
+        soon: '곧',
+        yesterday: '어제',
+        today: '오늘',
+        tomorrow: '내일',
+        away: (count, unit, past) => `${count}${KO_UNITS[unit]} ${past ? '전' : '후'}`,
+        duration: (h, m) => [h ? `${h}시간` : '', m || !h ? `${m}분` : ''].filter(Boolean).join(' '),
+    },
+};
+function wordsFor(language = 'ja') {
+    if (!Object.hasOwn(WORDS, language))
+        throw new RangeError(`language must be one of ${Object.keys(WORDS).join(', ')}`);
+    return WORDS[language];
+}
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -12,8 +74,9 @@ const isEmpty = (value) => value === null || value === undefined || (typeof valu
 const two = (n) => String(n).padStart(2, '0');
 const CALENDAR = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2})(?::(\d{2})(?:\.\d+)?)?)?$/;
 const MOMENT = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}(?::?\d{2})?)$/;
-/** Formats for one time zone. Make it once and share it. */
+/** Formats for one time zone and language. Make it once and share it. */
 function dates(options) {
+    const words = wordsFor(options.language);
     const parts = new Intl.DateTimeFormat('en-US-u-ca-gregory-nu-latn', {
         timeZone: options.timeZone,
         hourCycle: 'h23',
@@ -79,10 +142,9 @@ function dates(options) {
     const yearOf = (wall) => new Date(wall).getUTCFullYear();
     const writeDate = (wall, withYear, weekday) => {
         const d = new Date(wall);
-        const date = `${withYear ? `${d.getUTCFullYear()}/` : ''}${d.getUTCMonth() + 1}/${d.getUTCDate()}`;
-        const w = WEEKDAYS[d.getUTCDay()];
         const how = weekday ?? options.weekday ?? 'paren';
-        return how === 'none' ? date : how === 'plain' ? `${date} ${w}` : `${date}(${w})`;
+        const day = how === 'none' ? null : words.weekdays[d.getUTCDay()];
+        return words.date(withYear ? d.getUTCFullYear() : null, d.getUTCMonth() + 1, d.getUTCDate(), day, how === 'plain');
     };
     const showsYear = (wall, style) => {
         const year = style.year ?? options.year ?? 'auto';
@@ -109,20 +171,20 @@ function dates(options) {
         const from = wallNow();
         const days = dayOf(r.wall) - dayOf(from);
         if (days === 0)
-            return '今日';
+            return words.today;
         if (days === -1)
-            return '昨日';
+            return words.yesterday;
         if (days === 1)
-            return '明日';
-        const side = days < 0 ? '前' : '後';
+            return words.tomorrow;
+        const past = days < 0;
         const [early, late] = [new Date(Math.min(r.wall, from)), new Date(Math.max(r.wall, from))];
         const months = (late.getUTCFullYear() - early.getUTCFullYear()) * 12 + late.getUTCMonth() - early.getUTCMonth()
             - (late.getUTCDate() < early.getUTCDate() ? 1 : 0);
         if (months >= 12)
-            return `${Math.floor(months / 12)}年${side}`;
+            return words.away(Math.floor(months / 12), 'year', past);
         if (months >= 1)
-            return `${months}か月${side}`;
-        return `${Math.abs(days)}日${side}`;
+            return words.away(months, 'month', past);
+        return words.away(Math.abs(days), 'day', past);
     };
     return {
         date(value, style = {}) {
@@ -133,7 +195,7 @@ function dates(options) {
             const r = read(value);
             if (!r)
                 return none(value);
-            return r.hasTime ? `${dateText(r, style)} ${writeTime(r.wall, style)}` : dateText(r, style);
+            return r.hasTime ? `${dateText(r, style)}${words.beforeTime}${writeTime(r.wall, style)}` : dateText(r, style);
         },
         time(value, style = {}) {
             const r = read(value);
@@ -153,15 +215,15 @@ function dates(options) {
                 return Math.abs(dayOf(r.wall) - dayOf(wallNow())) < 7 ? calendarDays(r) : dateText(r, style);
             const gap = momentOf(r) - now();
             const size = Math.abs(gap);
-            const side = gap <= 0 ? '前' : '後';
+            const past = gap <= 0;
             if (size < MINUTE)
-                return gap <= 0 ? 'たった今' : 'まもなく';
+                return past ? words.justNow : words.soon;
             if (size < HOUR)
-                return `${Math.floor(size / MINUTE)}分${side}`;
+                return words.away(Math.floor(size / MINUTE), 'minute', past);
             if (size < DAY)
-                return `${Math.floor(size / HOUR)}時間${side}`;
+                return words.away(Math.floor(size / HOUR), 'hour', past);
             if (size < 7 * DAY)
-                return `${Math.floor(size / DAY)}日${side}`;
+                return words.away(Math.floor(size / DAY), 'day', past);
             return dateText(r, style);
         },
         daysAgo(value) {
@@ -181,18 +243,22 @@ function dates(options) {
             if (b && style.endExclusive && !(withTime && b.hasTime) && (!a || b.wall > a.wall)) {
                 b = { ...b, wall: (b.at === null ? null : wallAt(b.at - 1)) ?? b.wall - 1 };
             }
-            const side = (r, withYear) => writeDate(r.wall, withYear, style.weekday) + (withTime && r.hasTime ? ` ${writeTime(r.wall, style)}` : '');
-            const first = a ? side(a, showsYear(a.wall, style)) : '';
-            if (!b)
-                return `${first}〜`;
+            const side = (r, withYear) => writeDate(r.wall, withYear, style.weekday) + (withTime && r.hasTime ? `${words.beforeTime}${writeTime(r.wall, style)}` : '');
+            const gap = words.to === words.open ? '' : ' ';
             if (!a)
-                return `〜${side(b, showsYear(b.wall, style))}`;
+                return `${words.open}${gap}${side(b, showsYear(b.wall, style))}`;
+            const first = side(a, showsYear(a.wall, style));
+            if (!b)
+                return `${first}${gap}${words.open}`;
             if (dayOf(a.wall) === dayOf(b.wall)) {
-                return withTime && b.hasTime && (!a.hasTime || a.wall !== b.wall) ? `${first}〜${writeTime(b.wall, style)}` : first;
+                return withTime && b.hasTime && (!a.hasTime || a.wall !== b.wall) ? `${first}${words.to}${writeTime(b.wall, style)}` : first;
             }
             // The year once, unless the end is in another one.
             const newYear = (style.year ?? options.year) !== 'never' && yearOf(a.wall) !== yearOf(b.wall);
-            return `${first}〜${side(b, newYear)}`;
+            // At the end, one year is read as that of both sides.
+            if (words.yearLast)
+                return `${side(a, newYear)}${words.to}${side(b, newYear || showsYear(b.wall, style))}`;
+            return `${first}${words.to}${side(b, newYear)}`;
         },
         key(value) {
             const r = read(value);
@@ -215,5 +281,5 @@ function formatDuration(ms, style = {}) {
     const m = minutes % 60;
     if (style.as === 'clock')
         return `${sign}${h}:${two(m)}`;
-    return `${sign}${h ? `${h}時間` : ''}${m || !h ? `${m}分` : ''}`;
+    return `${sign}${wordsFor(style.language).duration(h, m)}`;
 }

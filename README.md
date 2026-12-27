@@ -9,7 +9,7 @@ Parts that help text reach people: in which language it is shown, how it is set,
 - **`/vertical`** — half-width letters, digits and brackets in vertical Japanese text, set so that they read well. Nobody has to retype them in full width first.
 - **`/match`** — comparing text for search: full and half width, hiragana and katakana, case and spaces are folded, and matches come back as ranges in the original text, ready to mark.
 - **`/width`** — fitting text into a fixed width, such as a printed label or a plain-text table: half-width forms first, then measuring, then cutting with "…".
-- **`/date`** — dates and times as people write them in Japanese: 12/24(木) 09:05, 3分前, 12/4(金)〜12/10(木).
+- **`/date`** — dates and times as people write them in Japanese, English and Korean: 12/24(木) 09:05, 3分前, 12/4(金)〜12/10(木).
 - **`/number`** — numbers and money as people write them in Japanese: ¥1,234, 1,234円, 2億2700万, ▲1,234.
 - **`/translations`** — checking that the languages of a product match: missing keys, placeholders that differ, tags left open, letters of another language left in.
 - **`/language`** — which language to show: a saved choice, then the browser, then a default, with `<html lang>` kept in step.
@@ -22,7 +22,7 @@ These are made for the products that use them, and grow with them. They are free
 ## Install
 
 ```bash
-npm install https://codeload.github.com/ChatteLapin/agate/tar.gz/refs/tags/v0.10.0
+npm install https://codeload.github.com/ChatteLapin/agate/tar.gz/refs/tags/v0.11.0
 ```
 
 ES modules and CommonJS, both with types, so a CommonJS server or Jest can use every part too. Not on npm.
@@ -147,7 +147,23 @@ formatDuration(5_400_000);            // '1時間30分'
 - Any other text (`12/24`, `Dec 24`) and dates that do not exist (`2026-02-31`) are unreadable, not guessed at. Those and empty values show nothing; give `fallback` to show something else.
 - Give `now` in tests, and in pages built ahead of time: "this year" and "3分前" depend on it.
 - Sort by `key` or the value, never by the text shown: `10/1` comes before `9/8`.
-- The words are Japanese. For other languages use `Intl.DateTimeFormat`.
+- To name the zone for readers abroad, add it yourself: `${d.dateTime(at)} JST`.
+
+In English or Korean, give `language`. Everything else is the same:
+
+| | `ja` (default) | `en` | `ko` |
+|---|---|---|---|
+| `date` | `12/24(木)` `2027/1/5(火)` | `Thu, Dec 24` `Tue, Jan 5, 2027` | `12/24(목)` `2027/1/5(화)` |
+| `weekday: 'plain'` | `12/24 木` | `Thu Dec 24` | `12/24 목` |
+| `dateTime` | `12/24(木) 09:05` | `Thu, Dec 24, 09:05` | `12/24(목) 09:05` |
+| `ago` `daysAgo` | `3分前` `昨日` `明日` | `3 minutes ago` `yesterday` `tomorrow` | `3분 전` `어제` `내일` |
+| `range` | `12/4(金)〜12/10(木)` | `Fri, Dec 4 – Thu, Dec 10` | `12/4(금)~12/10(목)` |
+| `formatDuration(ms, { language })` | `1時間30分` | `1h 30m` | `1시간 30분` |
+
+- Make one for each language: `const formats = { ja: dates({ timeZone, language: 'ja' }), en: dates({ timeZone, language: 'en' }) }`.
+- English is written with the month's name, since 1/5 is January to some and May to others, and with a 24-hour clock.
+- The words do not come from `Intl`, whose wording differs between browsers and versions, so a server and a browser show the same.
+- For any other language use `Intl.DateTimeFormat`.
 
 ## Numbers and money
 

@@ -4,8 +4,10 @@
  * Any other text is not guessed at; it counts as unreadable.
  */
 export type DateValue = Date | number | string | null | undefined;
+/** The languages dates can be written in. */
+export type DateLanguage = 'ja' | 'en' | 'ko';
 export interface DateStyle {
-    /** `paren`: 12/24(木). `plain`: 12/24 木, for narrow tables. `none`: 12/24. Default `paren`. */
+    /** `paren`: 12/24(木). `plain`: 12/24 木, for narrow tables. `none`: 12/24. In English `Thu, Dec 24`, `Thu Dec 24`, `Dec 24`. Default `paren`. */
     weekday?: 'paren' | 'plain' | 'none';
     /** `auto` leaves the year out when it is this year; a number, when it is that year (a page about 2025). Default `auto`. */
     year?: 'auto' | 'always' | 'never' | number;
@@ -23,6 +25,8 @@ export interface RangeStyle extends DateStyle, TimeStyle {
 export interface DatesOptions extends DateStyle {
     /** An IANA name such as `Asia/Tokyo`. Throws a RangeError when unknown. */
     timeZone: string;
+    /** What to write in. The examples below are Japanese. Default `ja`. */
+    language?: DateLanguage;
     /** The current time, for tests and for pages built ahead of time. Default: the clock. */
     now?: () => Date | number;
     /** What to show for a value that is empty or unreadable. Default: nothing (`''`). */
@@ -50,11 +54,13 @@ export interface Dates {
     /** Today's `key`. */
     today(): string;
 }
-/** Formats for one time zone. Make it once and share it. */
+/** Formats for one time zone and language. Make it once and share it. */
 export declare function dates(options: DatesOptions): Dates;
 export interface DurationStyle {
     /** `words`: 1時間30分. `clock`: 1:30, for columns that must line up. Default `words`. */
     as?: 'words' | 'clock';
+    /** For `words`: `1時間30分`, `1h 30m`, `1시간 30분`. Default `ja`. */
+    language?: DateLanguage;
 }
 /** A length of time to the minute, from milliseconds: `45分`, `1時間30分`, `2時間`. `''` when it is not a number. */
 export declare function formatDuration(ms: number | null | undefined, style?: DurationStyle): string;

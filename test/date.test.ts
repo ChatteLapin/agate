@@ -131,3 +131,41 @@ test('formatDuration', () => {
   assert.deepEqual([5 * M, 90 * M, 59.6 * M].map((ms) => formatDuration(ms, { as: 'clock' })), ['0:05', '1:30', '1:00']);
   assert.equal(formatDuration(NaN) + formatDuration(null), '');
 });
+
+test('English: the name of the month, the year last, and a dash with room around it', () => {
+  const en = at(NOW, { language: 'en' });
+  assert.equal(en.date('2026-12-24'), 'Thu, Dec 24');
+  assert.equal(en.date('2027-01-05'), 'Tue, Jan 5, 2027');
+  assert.deepEqual([en.date('2027-05-01', { weekday: 'plain' }), en.date('2026-05-01', { weekday: 'none' })], ['Sat May 1, 2027', 'May 1']);
+  assert.equal(en.dateTime('2026-12-24T00:05:07Z', { seconds: true }), 'Thu, Dec 24, 09:05:07');
+  assert.deepEqual([en.brief('2026-12-24T08:00'), en.brief('2026-12-23T08:00')], ['08:00', 'Wed, Dec 23']);
+  const ago = (ms: number) => en.ago(Date.parse(NOW) + ms);
+  assert.deepEqual([0, -60_000, -7_200_000, -86_400_000 * 3, 30_000, 60_000, 10_800_000, -86_400_000 * 8].map(ago),
+    ['just now', '1 minute ago', '2 hours ago', '3 days ago', 'in a moment', 'in 1 minute', 'in 3 hours', 'Wed, Dec 16']);
+  assert.deepEqual(['2026-12-24', '2026-12-23', '2026-12-25', '2026-12-20', '2026-12-31', '2026-11-20', '2025-10-01'].map((v) => en.daysAgo(v)),
+    ['today', 'yesterday', 'tomorrow', '4 days ago', 'in 7 days', '1 month ago', '1 year ago']);
+  assert.equal(en.range('2026-12-04', '2026-12-10'), 'Fri, Dec 4 – Thu, Dec 10');
+  assert.equal(en.range('2025-12-04', '2025-12-10', { weekday: 'none' }), 'Dec 4 – Dec 10, 2025');
+  assert.equal(en.range('2026-12-28', '2027-01-05', { weekday: 'none' }), 'Dec 28, 2026 – Jan 5, 2027');
+  assert.equal(en.range('2026-12-28', '2027-01-05', { weekday: 'none', year: 'never' }), 'Dec 28 – Jan 5');
+  assert.equal(en.range('2026-12-24T09:00', '2026-12-24T10:30', { time: true }), 'Thu, Dec 24, 09:00 – 10:30');
+  assert.deepEqual([en.range('2026-12-04', null), en.range('', '2026-12-10'), en.range('', '')], ['Fri, Dec 4 –', '– Thu, Dec 10', '']);
+  assert.equal(en.key('2026-12-24'), '2026-12-24');
+  assert.deepEqual([0, 45, 60, 90, -90].map((m) => formatDuration(m * 60_000, { language: 'en' })), ['0m', '45m', '1h', '1h 30m', '-1h 30m']);
+});
+
+test('Korean: the shape of Japanese, in its own words', () => {
+  const ko = at(NOW, { language: 'ko' });
+  assert.equal(ko.dateTime('2026-12-24T09:05'), '12/24(목) 09:05');
+  assert.equal(ko.date('2027-01-05'), '2027/1/5(화)');
+  assert.equal(ko.range('2025-12-04', '2025-12-10'), '2025/12/4(목)~12/10(수)');
+  assert.equal(ko.range('2026-12-04', ''), '12/4(금)~');
+  assert.deepEqual([ko.ago(Date.parse(NOW) - 180_000), ko.ago(Date.parse(NOW) + 7_200_000), ko.daysAgo('2026-12-23'), ko.daysAgo('2026-09-24')],
+    ['3분 전', '2시간 후', '어제', '3개월 전']);
+  assert.deepEqual([90, 120].map((m) => formatDuration(m * 60_000, { language: 'ko' })), ['1시간 30분', '2시간']);
+});
+
+test('a language that is not there is an error, not Japanese', () => {
+  for (const language of ['fr', 'toString', '']) assert.throws(() => at(NOW, { language }), RangeError);
+  assert.equal(at(NOW, { language: undefined }).date('2026-12-24'), '12/24(木)');
+});

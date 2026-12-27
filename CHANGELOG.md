@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.1 (2026-12-27)
 
 - `typeset.css`: letters keep their true width (`text-rendering: geometricPrecision`). Chromium on Linux rounded the letters of web fonts to whole pixels, and the gaps between them came out uneven, most visibly in English at small sizes. Lines may break at a different place there.
 

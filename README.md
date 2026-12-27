@@ -22,7 +22,7 @@ These are made for the products that use them, and grow with them. They are free
 ## Install
 
 ```bash
-npm install https://codeload.github.com/ChatteLapin/agate/tar.gz/refs/tags/v0.9.0
+npm install https://codeload.github.com/ChatteLapin/agate/tar.gz/refs/tags/v0.9.1
 ```
 
 ES modules and CommonJS, both with types, so a CommonJS server or Jest can use every part too. Not on npm.

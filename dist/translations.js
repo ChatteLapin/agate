@@ -109,6 +109,42 @@ function unpairedTags(text) {
         found.push({ tag: `<${name}>`, at });
     return found.sort((a, b) => a.at - b.at).map(({ tag }) => tag);
 }
+const SCRIPTS = {
+    Jpan: ['Han', 'Hiragana', 'Katakana'],
+    Hans: ['Han'],
+    Hant: ['Han'],
+    Kore: ['Hangul'], // Chinese characters are allowed in Korean, but hardly found in a product
+    Latn: [], // names, units and codes are written in it everywhere
+};
+/** The scripts a language is written in; null when its name says nothing. */
+function scriptsOf(language) {
+    try {
+        const { script } = new Intl.Locale(language).maximize();
+        if (script === undefined)
+            return null;
+        if (!SCRIPTS[script])
+            new RegExp(`\\p{Script=${script}}`, 'u'); // throws on one without letters of its own, such as `Latf`
+        return SCRIPTS[script] ?? [script];
+    }
+    catch {
+        return null;
+    }
+}
+/** For each language, a pattern for the letters that others of the languages use and it does not. */
+function foreignLetters(languages) {
+    const scripts = new Map(languages.map((language) => [language, scriptsOf(language)]));
+    const used = new Set([...scripts.values()].flatMap((own) => own ?? []));
+    const patterns = new Map();
+    for (const [language, own] of scripts) {
+        const others = own && [...used].filter((script) => !own.includes(script));
+        if (!others?.length)
+            continue;
+        const letters = others.map((script) => `\\p{Script=${script}}`).join('');
+        // The long vowel mark belongs to no script of its own.
+        patterns.set(language, new RegExp(`[${letters}][${letters}\\p{M}ー]*`, 'gu'));
+    }
+    return patterns;
+}
 /** Not by comparing with `Object.prototype`: test runners hand over objects made in another realm. */
 function isPlain(value) {
     const proto = Object.getPrototypeOf(value);
@@ -141,6 +177,7 @@ export function checkTranslations(languages, options = {}) {
         flatten(texts, '', values, new Set());
         return { language, values };
     });
+    const foreign = options.letters === false ? new Map() : foreignLetters(Object.keys(languages));
     const keys = new Set(all.flatMap(({ values }) => [...values.keys()]));
     const problems = [];
     const isEmpty = (value) => typeof value === 'string' && value.trim() === '';
@@ -160,8 +197,8 @@ export function checkTranslations(languages, options = {}) {
                     problems.push({ kind: 'empty', language, key });
                 continue;
             }
-            if (placeholdersOf) {
-                const names = placeholdersOf(value);
+            const names = placeholdersOf?.(value);
+            if (names) {
                 if (!first) {
                     first = { language, names };
                 }
@@ -177,6 +214,13 @@ export function checkTranslations(languages, options = {}) {
                 const tags = unpairedTags(value);
                 if (tags.length)
                     problems.push({ kind: 'markup', language, key, tags });
+            }
+            const pattern = foreign.get(language);
+            if (pattern) {
+                // The name of a placeholder is never shown.
+                const letters = [...new Set(value.match(pattern))].filter((run) => !names?.has(run));
+                if (letters.length)
+                    problems.push({ kind: 'letters', language, key, letters });
             }
         }
     }

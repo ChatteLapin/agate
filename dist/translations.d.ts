@@ -28,6 +28,13 @@ export type TranslationProblem =
     language: string;
     key: string;
     tags: string[];
+}
+/** Letters that belong to another of the languages, as `保存` in an English text: probably never translated. */
+ | {
+    kind: 'letters';
+    language: string;
+    key: string;
+    letters: string[];
 };
 export interface TranslationCheckOptions {
     /**
@@ -39,6 +46,11 @@ export interface TranslationCheckOptions {
     placeholders?: RegExp | ((text: string) => Iterable<string>) | false;
     /** Looks for tags that are not closed. Turn it off when the texts are shown as plain text. Default true. */
     markup?: boolean;
+    /**
+     * Looks for letters of the other languages. Latin letters are fine everywhere, and so are letters that none of the other
+     * languages uses. A language whose name is not a BCP 47 tag (`ja`, `zh-Hant`) is left out. Default true.
+     */
+    letters?: boolean;
 }
 /**
  * The names in braces, as `checkTranslations` reads them by default; for adding to them in a reader of your own.

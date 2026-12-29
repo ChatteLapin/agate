@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.1 (2026-12-29)
+
+- `/vertical`: one capital outside A–Z (`É`, `Ω`) and a currency sign with no number beside it (`二十 €`) stand. They were left on their side. `€20` stays one piece, as before.
+- README: what to do when English in a Japanese font has no kerning.
+
 ## 0.11.0 (2026-12-27)
 
 - `/date`: English and Korean, by `language: 'en'` or `'ko'` in `dates()` and `formatDuration()`: `Thu, Dec 24, 09:05`, `3 minutes ago`, `Fri, Dec 4 – Thu, Dec 10`, `1h 30m`. Japanese stays the default and is unchanged.

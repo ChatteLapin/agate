@@ -22,7 +22,7 @@ These are made for the products that use them, and grow with them. They are free
 ## Install
 
 ```bash
-npm install https://codeload.github.com/ChatteLapin/agate/tar.gz/refs/tags/v0.11.0
+npm install https://codeload.github.com/ChatteLapin/agate/tar.gz/refs/tags/v0.11.1
 ```
 
 ES modules and CommonJS, both with types, so a CommonJS server or Jest can use every part too. Not on npm.
@@ -52,7 +52,7 @@ const page = `<style>.title { writing-mode: vertical-rl } ${verticalCss}</style>
 | In the text | How it is set |
 |---|---|
 | Up to four capitals, also with one or two digits: `JR` `ATM` `A4` | one under another |
-| One digit | standing |
+| One digit, one capital of any alphabet (`É` `Ω`), a currency sign with no number beside it (`二十 €`) | standing |
 | Two digits, `!?` `!!` | side by side in one cell |
 | `!` `?` after Japanese | standing |
 | `()` `[]` in Japanese text | with the room that full-width brackets have |
@@ -388,6 +388,7 @@ Knobs, on the marked element or anywhere around it (`:root` for the whole page):
 
 - A code block that should not wrap (when columns must line up by eye): `<pre data-agate-nowrap tabindex="0">`. It scrolls sideways instead.
 - Setting tight (`palt` across, `vpal` down) works only with a font that has the data for it. Fonts served for the web often lack it even when the original has it; cut your own subset to keep it. Without it the headings keep ordinary spacing.
+- English set in a Japanese font may have no kerning (`kern`) at all: `font-kerning` cannot add what the font does not have, and `To`, `We`, `AV` come out with holes. Look at the font file, and if it is missing, name a font made for Latin first: `font-family: 'Latin Font', 'Japanese Font', serif`. Give that `@font-face` a `size-adjust` if its small letters look small beside the kana, and a `unicode-range` if marks that Japanese uses too (`…`, `“`) should stay with the Japanese font.
 - `vpal` has no effect in WebKit, which sets vertical text at ordinary spacing. `palt` is not used instead: it would set horizontal tightness down the line, and letters collide.
 - Vertical text names `vert` with the other features. Playwright's WebKit on Linux (26.4) did not add it by itself, and 、。 and brackets came out in their horizontal shapes. Safari on iPhone sets them in their vertical shapes; naming `vert` keeps every engine the same.
 - With `/vertical`, the pieces it marks get no tracking, and two digits set across get no vertical features.

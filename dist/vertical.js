@@ -18,7 +18,7 @@ export const verticalCss = '.agate-upright{text-orientation:upright}.agate-combi
     `.agate-one-line{white-space:nowrap}.agate-one-line .agate-combine${BOX}` +
     `@supports (hanging-punctuation:first){.agate-combine${BOX}}`;
 // What belongs to a Latin word or a number, brackets and quotes aside. Full-width forms stand by themselves.
-const WORD = String.raw `[!#-&*-;=?-Z\\^_a-z|~\u00a2-\u00a5\u00b0\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u036f\u0370-\u052f\u1e00-\u1eff\u2010-\u2013\u20ac]`;
+const WORD = String.raw `[!#-&*-;=?-Z\\^_a-z|~\u00a2-\u00a5\u00b0\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u036f\u0370-\u052f\u1e00-\u1eff\u2010-\u2013\u20a0-\u20cf]`;
 // Words joined by spaces or an apostrophe are one phrase: in "ABC Store 24" nothing stands.
 const PIECE = new RegExp(`[()[\\]]|${WORD}+(?:[ \\u00a0'\\u2019]+${WORD}+)*`, 'g');
 const WORD_CHAR = new RegExp(WORD);
@@ -63,6 +63,9 @@ function kindOf(phrase) {
     if (/^\d\d$/.test(phrase))
         return 'combine';
     if (/^\d$/.test(phrase))
+        return 'upright';
+    // One capital of any alphabet (É, Ω), or a currency sign with no number of its own (二十 €).
+    if (/^[\p{Lu}\p{Sc}]$/u.test(phrase))
         return 'upright';
     // Capitals, also with one or two digits (A4, 2LDK). Long numbers with a unit (100V) stay as they are.
     return /^(?=.*[A-Z])(?!.*\d{3})[A-Z\d]{1,4}$/.test(phrase) ? 'upright' : 'plain';

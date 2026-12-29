@@ -15,6 +15,13 @@ test('short capitals and single digits stand, two digits share a cell', () => {
   ] as const) assert.equal(show(text), want);
 });
 
+test('a capital of any alphabet and a currency sign stand when they are alone', () => {
+  for (const [text, want] of [
+    ['É席', '<É>席'], ['Ω端子', '<Ω>端子'], ['二十 €', '二十 <€>'], ['五₩', '五<₩>'], ['$建て', '<$>建て'], ['(¥)の列', '(<¥>)_の列'],
+    ['é席', 'é席'], ['€20', '€20'], ['₩5', '₩5'], ['5 €', '5 €'], ['Ab€', 'Ab€'],
+  ] as const) assert.equal(show(text), want);
+});
+
 test('half-width brackets in Japanese text get room, but only where a gap belongs', () => {
   for (const [text, want] of [
     ['架空(案内)の店', '架空_(案内)_の店'], ['架空[案内]店', '架空_[案内]_店'], ['(案内)', '(案内)'], ['(案内)店', '(案内)_店'],

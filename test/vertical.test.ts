@@ -17,7 +17,7 @@ test('short capitals and single digits stand, two digits share a cell', () => {
 
 test('a capital of any alphabet and a currency sign stand when they are alone', () => {
   for (const [text, want] of [
-    ['É席', '<É>席'], ['Ω端子', '<Ω>端子'], ['二十 €', '二十 <€>'], ['五₩', '五<₩>'], ['$建て', '<$>建て'], ['(¥)の列', '(<¥>)_の列'],
+    ['É席', '<É>席'], ['E\u0301席', '<E\u0301>席'], ['e\u0301席', 'e\u0301席'], ['Ω端子', '<Ω>端子'], ['二十 €', '二十 <€>'], ['五₩', '五<₩>'], ['$建て', '<$>建て'], ['(¥)の列', '(<¥>)_の列'],
     ['é席', 'é席'], ['€20', '€20'], ['₩5', '₩5'], ['5 €', '5 €'], ['Ab€', 'Ab€'],
   ] as const) assert.equal(show(text), want);
 });

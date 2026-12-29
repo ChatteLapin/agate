@@ -70,8 +70,8 @@ function kindOf(phrase) {
         return 'combine';
     if (/^\d$/.test(phrase))
         return 'upright';
-    // One capital of any alphabet (É, Ω), or a currency sign with no number of its own (二十 €).
-    if (/^[\p{Lu}\p{Sc}]$/u.test(phrase))
+    // One capital of any alphabet (É, Ω; its accent may be a character of its own), or a currency sign with no number of its own (二十 €).
+    if (/^(?:\p{Lu}\p{M}*|\p{Sc})$/u.test(phrase))
         return 'upright';
     // Capitals, also with one or two digits (A4, 2LDK). Long numbers with a unit (100V) stay as they are.
     return /^(?=.*[A-Z])(?!.*\d{3})[A-Z\d]{1,4}$/.test(phrase) ? 'upright' : 'plain';

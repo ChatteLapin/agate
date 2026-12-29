@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.11.1 (2026-12-29)
 
 - `/vertical`: one capital outside A–Z (`É`, `Ω`) and a currency sign with no number beside it (`二十 €`) stand. They were left on their side. `€20` stays one piece, as before.
 - README: what to do when English in a Japanese font has no kerning.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.0 (2027-01-02)
+
+- `fonts/close-kana.py`: for Japanese fonts with no data for tight setting. Makes a small WOFF2 of kana and punctuation with less room at their sides, and adds `halt` so that runs of brackets close up. Needs Python with fontTools; nothing else in agate does.
+- README: how to set Japanese body text with no extra room between letters.
+
 ## 0.11.1 (2026-12-29)
 
 - `/vertical`: one capital outside A–Z (`É`, `Ω`) and a currency sign with no number beside it (`二十 €`) stand. They were left on their side. `€20` stays one piece, as before.

@@ -22,7 +22,7 @@ These are made for the products that use them, and grow with them. They are free
 ## Install
 
 ```bash
-npm install https://codeload.github.com/ChatteLapin/agate/tar.gz/refs/tags/v0.11.1
+npm install https://codeload.github.com/ChatteLapin/agate/tar.gz/refs/tags/v0.12.0
 ```
 
 ES modules and CommonJS, both with types, so a CommonJS server or Jest can use every part too. Not on npm.
@@ -388,6 +388,19 @@ Knobs, on the marked element or anywhere around it (`:root` for the whole page):
 
 - A code block that should not wrap (when columns must line up by eye): `<pre data-agate-nowrap tabindex="0">`. It scrolls sideways instead.
 - Setting tight (`palt` across, `vpal` down) works only with a font that has the data for it. Fonts served for the web often lack it even when the original has it; cut your own subset to keep it. Without it the headings keep ordinary spacing.
+- A gothic font with no such data at all can look loose in body text, kana most of all. [`fonts/close-kana.py`](fonts/close-kana.py) makes a small WOFF2 (about 17 KB a weight) of its kana and punctuation with part of the room at their sides taken away, and adds the data that closes up runs of brackets (`halt`; without it in the font, `text-spacing-trim` does nothing). WebKit (26.4) does not have `text-spacing-trim` yet: kana come closer there too, but runs of brackets stay open. Name it first and the original after it. All kana are in, so new wording needs no new file. For horizontal text only. Mind the licence of the font: the SIL OFL allows changed copies, but not under a reserved name.
+
+  ```bash
+  python3 -m venv ve && ve/bin/pip install fonttools brotli
+  ve/bin/python node_modules/@chattelapin/agate/fonts/close-kana.py Font-Regular.ttf kana-400.woff2   # --share 0.35: how much to take away
+  ```
+
+  ```css
+  @font-face { font-family: 'Font Kana'; font-weight: 400; font-display: swap; src: url('./kana-400.woff2') format('woff2'); unicode-range: /* printed by the script */; }
+  body { font-family: 'Font Kana', 'Font', sans-serif; }
+  ```
+
+- Body text gets a little room between letters, more the smaller the type. For none at any size in Japanese: `--agate-track: calc(0.045em - 0.07rem)`. Set it back to `0em` on English inside (`[lang='en']`), which starts from less.
 - English set in a Japanese font may have no kerning (`kern`) at all: `font-kerning` cannot add what the font does not have, and `To`, `We`, `AV` come out with holes. Look at the font file, and if it is missing, name a font made for Latin first: `font-family: 'Latin Font', 'Japanese Font', serif`. Give that `@font-face` a `size-adjust` if its small letters look small beside the kana, and a `unicode-range` if marks that Japanese uses too (`…`, `“`) should stay with the Japanese font.
 - `vpal` has no effect in WebKit, which sets vertical text at ordinary spacing. `palt` is not used instead: it would set horizontal tightness down the line, and letters collide.
 - Vertical text names `vert` with the other features. Playwright's WebKit on Linux (26.4) did not add it by itself, and 、。 and brackets came out in their horizontal shapes. Safari on iPhone sets them in their vertical shapes; naming `vert` keeps every engine the same.
@@ -406,6 +419,7 @@ npm run type-check
 npm test
 npm run build && npm run test:browser   # needs: npx playwright install chromium
 BROWSER=webkit npm run test:browser     # needs: npx playwright install webkit
+python3 fonts/close_kana_test.py        # needs: pip install fonttools brotli (in a venv)
 npm run specimen                        # shots to compare, see specimen/README.md
 ```
 

@@ -6,7 +6,9 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import ts from 'typescript';
+import { spawnSync } from 'node:child_process';
+// TypeScript 7 no longer has node10, so projects that use it are on an older TypeScript.
+import ts from 'typescript-5';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { exports: Record<string, unknown> };
@@ -38,6 +40,31 @@ test('require gives the CommonJS file of every part, with the same exports as im
   }
 });
 
+/** A file that imports every part. Its last line is wrong on purpose: a part found without its types would let it through. */
+function mainFile(dir: string): string {
+  const file = join(dir, 'main.ts');
+  writeFileSync(file, [
+    ...entries.map((e, i) => `import * as m${i} from '@chattelapin/agate/${e}';`),
+    `export const all = [${entries.map((_, i) => `m${i}`).join(', ')}];`,
+    `import { clip } from '@chattelapin/agate/width';`,
+    `export const wrong: number = clip('a', 1);`,
+  ].join('\n'));
+  return file;
+}
+
+test('TypeScript 7 finds the types from CommonJS (node16)', () => {
+  const dir = project();
+  try {
+    mainFile(dir);
+    const tsc = join(root, 'node_modules/typescript/bin/tsc');
+    const options = ['--module', 'node16', '--strict', '--noEmit', '--target', 'es2022', '--types', '', '--pretty', 'false'];
+    const { stdout } = spawnSync(process.execPath, [tsc, ...options, 'main.ts'], { cwd: dir, encoding: 'utf8' });
+    assert.match(stdout, /^main\.ts\(\d+,\d+\): error TS2322: Type 'string' is not assignable to type 'number'\.\s*$/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 for (const [name, options] of [
   ['node10', { module: ts.ModuleKind.CommonJS, moduleResolution: ts.ModuleResolutionKind.Node10 }],
   ['node16', { module: ts.ModuleKind.Node16, moduleResolution: ts.ModuleResolutionKind.Node16 }],
@@ -45,14 +72,7 @@ for (const [name, options] of [
   test(`TypeScript finds the types from CommonJS (${name})`, () => {
     const dir = project();
     try {
-      const file = join(dir, 'main.ts');
-      // The last line is wrong on purpose: a part found without its types would let it through.
-      writeFileSync(file, [
-        ...entries.map((e, i) => `import * as m${i} from '@chattelapin/agate/${e}';`),
-        `export const all = [${entries.map((_, i) => `m${i}`).join(', ')}];`,
-        `import { clip } from '@chattelapin/agate/width';`,
-        `export const wrong: number = clip('a', 1);`,
-      ].join('\n'));
+      const file = mainFile(dir);
       const program = ts.createProgram([file], { ...options, strict: true, noEmit: true, target: ts.ScriptTarget.ES2022, types: [] });
       const errors = ts.getPreEmitDiagnostics(program).map((d) => `TS${d.code} ${ts.flattenDiagnosticMessageText(d.messageText, ' ')}`);
       assert.deepEqual(errors, ["TS2322 Type 'string' is not assignable to type 'number'."]);

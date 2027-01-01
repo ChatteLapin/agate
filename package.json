@@ -148,8 +148,8 @@
     "CHANGELOG.md"
   ],
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json && tsc -p tsconfig.cjs.json && node -e \"require('fs').writeFileSync('dist/cjs/package.json', JSON.stringify({ type: 'commonjs' }) + '\\n')\" && cp src/typeset.css dist/typeset.css",
-    "type-check": "tsc --noEmit",
+    "build": "rm -rf dist && node node_modules/typescript/bin/tsc -p tsconfig.build.json && node node_modules/typescript/bin/tsc -p tsconfig.cjs.json && node -e \"require('fs').writeFileSync('dist/cjs/package.json', JSON.stringify({ type: 'commonjs' }) + '\\n')\" && cp src/typeset.css dist/typeset.css",
+    "type-check": "node node_modules/typescript/bin/tsc --noEmit",
     "test": "node --import tsx --test test/*.test.ts",
     "test:browser": "node --import tsx --test test/browser/*.test.ts",
     "specimen": "node --import tsx specimen/shoot.ts"
@@ -158,6 +158,7 @@
     "@types/node": "^22.20.8",
     "playwright": "^1.60.0",
     "tsx": "^4.23.16",
-    "typescript": "^5.9.3"
+    "typescript": "^7.1.2",
+    "typescript-5": "npm:typescript@^5.9.3"
   }
 }

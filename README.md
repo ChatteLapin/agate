@@ -22,7 +22,7 @@ These are made for the products that use them, and grow with them. They are free
 ## Install
 
 ```bash
-npm install https://codeload.github.com/ChatteLapin/agate/tar.gz/refs/tags/v0.11.1
+npm install https://codeload.github.com/ChatteLapin/agate/tar.gz/refs/tags/v0.12.0
 ```
 
 ES modules and CommonJS, both with types, so a CommonJS server or Jest can use every part too. Not on npm.
@@ -388,7 +388,7 @@ Knobs, on the marked element or anywhere around it (`:root` for the whole page):
 
 - A code block that should not wrap (when columns must line up by eye): `<pre data-agate-nowrap tabindex="0">`. It scrolls sideways instead.
 - Setting tight (`palt` across, `vpal` down) works only with a font that has the data for it. Fonts served for the web often lack it even when the original has it; cut your own subset to keep it. Without it the headings keep ordinary spacing.
-- A gothic font with no such data at all can look loose in body text, kana most of all. [`fonts/close-kana.py`](fonts/close-kana.py) makes a small WOFF2 (about 17 KB a weight) of its kana and punctuation with part of the room at their sides taken away, and adds the data that closes up runs of brackets (`halt`; without it in the font, `text-spacing-trim` does nothing). Name it first and the original after it. All kana are in, so new wording needs no new file. For horizontal text only. Mind the licence of the font: the SIL OFL allows changed copies, but not under a reserved name.
+- A gothic font with no such data at all can look loose in body text, kana most of all. [`fonts/close-kana.py`](fonts/close-kana.py) makes a small WOFF2 (about 17 KB a weight) of its kana and punctuation with part of the room at their sides taken away, and adds the data that closes up runs of brackets (`halt`; without it in the font, `text-spacing-trim` does nothing). WebKit (26.4) does not have `text-spacing-trim` yet: kana come closer there too, but runs of brackets stay open. Name it first and the original after it. All kana are in, so new wording needs no new file. For horizontal text only. Mind the licence of the font: the SIL OFL allows changed copies, but not under a reserved name.
 
   ```bash
   python3 -m venv ve && ve/bin/pip install fonttools brotli
